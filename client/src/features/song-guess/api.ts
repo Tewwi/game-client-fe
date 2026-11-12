@@ -1,12 +1,13 @@
 import type { PublicSongGuessRoom } from "./types"
 
-/** Public HTTP and Socket.IO paths for the independent Song Guess backend. */
-export const songGuessOrigin = (process.env.NEXT_PUBLIC_SONG_GUESS_API_ORIGIN ?? "http://localhost:3001")
-  .replace(/\/$/, "")
-export const songGuessApiBase = (process.env.NEXT_PUBLIC_SONG_GUESS_API_BASE ?? `${songGuessOrigin}/api`).replace(/\/$/, "")
-export const catalogApiBase = `${songGuessOrigin}/api/catalog`
+const configuredOrigin = process.env.NEXT_PUBLIC_SONG_GUESS_API_ORIGIN ?? "https://api.tewwi.io.vn"
+const parsedOrigin = new URL(configuredOrigin)
+if (parsedOrigin.protocol !== "https:") throw new Error("Song Guess API must use HTTPS")
+
+export const songGuessOrigin = parsedOrigin.origin
+export const songGuessApiBase = `${songGuessOrigin}/api/song-guess`
 export const songGuessSocketOrigin = songGuessOrigin
-export const songGuessSocketPath = process.env.NEXT_PUBLIC_SONG_GUESS_SOCKET_PATH ?? "/socket.io"
+export const songGuessSocketPath = "/ws/song-guess/socket.io"
 
 export async function fetchSongGuessRooms(): Promise<PublicSongGuessRoom[]> {
   const response = await fetch(`${songGuessApiBase}/rooms`, { cache: "no-store" })

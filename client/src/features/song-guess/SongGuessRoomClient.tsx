@@ -18,7 +18,6 @@ import { RoomChat } from "@/components/room/RoomChat"
 import { formatPoints } from "@/lib/format"
 import type { Ack, ChatMessage } from "@/shared/types"
 
-import { songGuessApiBase } from "./api"
 import { AntiSpoilerCard } from "./AntiSpoilerCard"
 import { songGuessErrorMessage } from "./error-message"
 import { SongGuessAnswerInput } from "./SongGuessAnswerInput"
@@ -225,9 +224,7 @@ export function SongGuessRoomClient({ code }: { code: string }) {
         viewerId={viewer.id}
         connected={connected}
         disabled={!canChat}
-        gifApiBase={`${songGuessApiBase}/gifs`}
         onSend={async (text) => sendChatForUi({ text })}
-        onSendGif={async (gifUrl) => sendChatForUi({ gifUrl })}
       />
     </div>
   )

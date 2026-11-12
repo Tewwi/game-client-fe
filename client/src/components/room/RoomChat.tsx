@@ -10,7 +10,6 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
 import type { SystemNote } from "@/components/room/system-notes"
 import type { Ack, ChatMessage } from "@/shared/types"
-import { GifPicker } from "./GifPicker"
 
 type RoomChatProps = {
   messages: ChatMessage[]
@@ -19,8 +18,6 @@ type RoomChatProps = {
   connected: boolean
   disabled?: boolean
   onSend(text: string): Promise<Ack<ChatMessage>>
-  onSendGif(url: string): Promise<Ack<ChatMessage>>
-  gifApiBase?: string
 }
 
 type ChatItem =
@@ -34,8 +31,6 @@ export function RoomChat({
   connected,
   disabled = false,
   onSend,
-  onSendGif,
-  gifApiBase,
 }: RoomChatProps) {
   const scrollRootRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
@@ -127,30 +122,6 @@ export function RoomChat({
     if (event.key !== "Enter" || event.shiftKey) return
     event.preventDefault()
     void submit()
-  }
-
-  const sendGif = async (url: string) => {
-    if (disabled) return
-    if (!connected) {
-      toast.info("Đang mất kết nối, GIF sẽ được gửi khi kết nối lại")
-      return
-    }
-    setSending(true)
-    const result = await onSendGif(url)
-    setSending(false)
-    if (result.ok) {
-      stickToBottomRef.current = true
-      return
-    }
-    toast.error(
-      result.error === "RATE_LIMITED"
-        ? "Bạn đang gửi quá nhanh"
-        : result.error === "INVALID_GIF_URL"
-          ? "Link GIF không hợp lệ"
-          : result.error === "DISCONNECTED" || result.error === "TIMEOUT"
-            ? "Mất kết nối phòng"
-            : "Không gửi được GIF"
-    )
   }
 
   const scrollToBottom = () => {
@@ -286,7 +257,7 @@ export function RoomChat({
           onChange={(event) => setText(event.target.value)}
           onKeyDown={handleKeyDown}
         />
-        <GifPicker disabled={disabled} apiBase={gifApiBase} onSelect={(url) => void sendGif(url)} />
+        <Button type="button" variant="outline" size="sm" disabled title="GIF tạm chưa khả dụng">GIF</Button>
         <Button size="icon" type="submit" disabled={sendDisabled} aria-label="Gửi tin nhắn">
           <SendIcon />
         </Button>

@@ -7,14 +7,15 @@ import type { SongGuessSnapshot } from "../src/features/song-guess/types"
 afterEach(() => vi.unstubAllGlobals())
 
 describe("song-guess client contract", () => {
-  it("uses the local standalone backend by default", async () => {
+  it("uses the HTTPS Song Guess API by default", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ rooms: [] }) })
     vi.stubGlobal("fetch", fetchMock)
     expect(await fetchSongGuessRooms()).toEqual([])
     expect(fetchMock).toHaveBeenCalledWith(`${songGuessApiBase}/rooms`, { cache: "no-store" })
-    expect(songGuessApiBase).toBe(`${songGuessOrigin}/api`)
+    expect(songGuessApiBase).toBe(`${songGuessOrigin}/api/song-guess`)
+    expect(songGuessOrigin).toBe("https://api.tewwi.io.vn")
     expect(songGuessSocketOrigin).toBe(songGuessOrigin)
-    expect(songGuessSocketPath).toBe("/socket.io")
+    expect(songGuessSocketPath).toBe("/ws/song-guess/socket.io")
   })
 
   it("ignores duplicate and out-of-order snapshots", () => {

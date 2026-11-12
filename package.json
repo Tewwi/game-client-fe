@@ -2,11 +2,11 @@
   "name": "uwu-game-client",
   "private": true,
   "scripts": {
-    "dev:client": "npm --prefix client run dev",
-    "dev:server": "cd server && bun --env-file=.env run start:dev",
-    "db:seed": "cd server && bun --env-file=.env run db:seed",
-    "build": "npm --prefix client run build && cd server && bun run build",
-    "test": "npm --prefix client run test && cd server && bun run test",
-    "lint": "npm --prefix client run lint && cd server && bun run lint"
+    "dev": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix client run start",
+    "test": "npm --prefix client run test",
+    "lint": "npm --prefix client run lint",
+    "typecheck": "npm --prefix client run typecheck"
   }
 }

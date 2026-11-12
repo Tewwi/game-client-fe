@@ -1,33 +1,16 @@
 # Uwu Song Guess
 
-Standalone Song Guess game, Next.js client and NestJS API. The original `uwu_music` and `uwu-song-guess-server` repositories are independent of this repository.
+Frontend Next.js độc lập, chỉ kết nối với Song Guess API qua HTTPS. Repo backend hiện có là `uwu-song-guess-service`; repo này không chạy API hoặc cơ sở dữ liệu local.
 
-## Local setup
+## Chạy local
 
-Requirements: Node.js 22+, Bun 1.4+, Docker Desktop.
+Yêu cầu Node.js 22+. Chạy `npm --prefix client ci`, sau đó `npm run dev` tại thư mục gốc. Mở `http://localhost:3000` hoặc `/game/song-guess` để tạo và tham gia phòng. Backend mặc định là `https://api.tewwi.io.vn`.
 
-1. Install dependencies: `npm --prefix client ci` and, from `server/`, `bun install`.
-2. Copy `client/.env.example` to `client/.env.local` and `server/.env.example` to `server/.env`. Change `ADMIN_TOKEN_SECRET` before using the admin page.
-3. Start MongoDB replica set and Redis: `docker compose up -d`. Check `docker compose ps` and wait for `mongo-init` to finish.
-4. Seed the local song catalog: `npm run db:seed`. Repeating this command preserves `playCount` for existing songs.
-5. In separate terminals, run `npm run dev:server` and `npm run dev:client` from this directory.
+Nếu cần đổi domain API, đặt `NEXT_PUBLIC_SONG_GUESS_API_ORIGIN` trong `client/.env.local` thành một HTTPS origin trước khi chạy hoặc build. HTTP game dùng `/api/song-guess`, Socket.IO dùng `/ws/song-guess/socket.io` trên cùng origin. API phải cho phép origin frontend qua CORS.
 
-Open `http://localhost:3000` for the hub, `/game/song-guess` to create a room, and `/admin/songs` to manage songs. The API listens on port 3001. Health check: `http://localhost:3001/health/ready`. MongoDB must run as a replica set because game state uses transactions.
+## Tính năng tạm ngừng
 
-## API settings
+- `/admin/songs` chỉ hiển thị thông báo vì API HTTPS chưa có `/api/catalog/songs` (hiện trả 404). Form và token quản trị không được gọi.
+- Nút gửi GIF trong chat bị khóa vì API tìm GIF hiện trả danh sách rỗng. Tin nhắn văn bản vẫn hoạt động.
 
-The local client uses `http://localhost:3001/api` for game HTTP requests, `http://localhost:3001/api/catalog` for admin requests, and Socket.IO path `/socket.io`. The backend allows `http://localhost:3000` through CORS.
-
-For an ingress that exposes game HTTP at `/api/song-guess` and Socket.IO at `/ws/song-guess/socket.io`, set these in `client/.env.local` before building:
-
-```dotenv
-NEXT_PUBLIC_SONG_GUESS_API_ORIGIN=https://api.example.com
-NEXT_PUBLIC_SONG_GUESS_API_BASE=https://api.example.com/api/song-guess
-NEXT_PUBLIC_SONG_GUESS_SOCKET_PATH=/ws/song-guess/socket.io
-```
-
-The ingress must also route `/api/catalog/*` to NestJS for the admin page. Set `CORS_ORIGINS` on the backend to the frontend origin. Never commit `.env` files or use a production MongoDB URI for local development.
-
-## Checks
-
-Run `npm run build`, `npm run test`, and `npm run lint` from the root. Backend integration tests that require MongoDB and Redis use the environment variables described in `server/test/cluster/require-env.mjs`.
+Các màn tạo phòng, danh sách phòng, chơi, chat văn bản và reconnect vẫn gọi API HTTPS. Chạy `npm run build`, `npm run test`, `npm run lint` và `npm run typecheck` để kiểm tra frontend.
