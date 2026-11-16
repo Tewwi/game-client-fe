@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { EyeIcon, RotateCcwIcon, ShieldAlertIcon, SparklesIcon, TrophyIcon, UserIcon, XIcon } from "lucide-react"
+import { EyeIcon, HeartCrackIcon, RotateCcwIcon, ShieldAlertIcon, SparklesIcon, TrophyIcon, UserIcon } from "lucide-react"
 import { Timer } from "@/components/room/Timer"
 import { Button } from "@/components/ui/button"
 import type { PenaltyMode, Rank } from "./types"
@@ -92,6 +92,10 @@ export function LiarBarTable({
   const currentTurnPlayer = members.find((m) => m.id === turnId)
   const isMyTurn = viewerId === turnId
 
+  // Blood loss / Damage state
+  const isViewerLoser = Boolean(reveal && viewerId && reveal.loserId === viewerId)
+  const isAnyoneDamaged = Boolean(reveal && (penaltyMode === "three-lives" || reveal.eliminated))
+
   // Target Showcase Intro state (shows when entering room or when round/target changes)
   const [showTargetIntro, setShowTargetIntro] = useState(true)
 
@@ -137,10 +141,39 @@ export function LiarBarTable({
 
   return (
     <div
-      className={`relative flex min-h-[570px] flex-col justify-between overflow-hidden rounded-[32px] sm:rounded-[48px] border-4 border-amber-950/60 p-3 sm:p-5 shadow-2xl ${styles.feltTable}`}
+      className={`relative flex min-h-[570px] flex-col justify-between overflow-hidden rounded-[32px] sm:rounded-[48px] border-4 p-3 sm:p-5 shadow-2xl transition-all duration-300 ${
+        isViewerLoser
+          ? `border-red-600 ${styles.damageShake}`
+          : "border-amber-950/60"
+      } ${styles.feltTable}`}
     >
       {/* Table Inner Felt Oval Inset */}
-      <div className="pointer-events-none absolute inset-2.5 rounded-[26px] sm:rounded-[42px] border border-amber-500/20" />
+      <div
+        className={`pointer-events-none absolute inset-2.5 rounded-[26px] sm:rounded-[42px] border transition-colors duration-300 ${
+          isViewerLoser ? "border-red-500/50" : "border-amber-500/20"
+        }`}
+      />
+
+      {/* FULL-TABLE RED DAMAGE VIGNETTE FLASH (When Viewer loses health) */}
+      {isViewerLoser && <div className={styles.damageFlashOverlay} />}
+
+      {/* FLOATING TOP DAMAGE WARNING BANNER */}
+      {isViewerLoser && (
+        <div className="pointer-events-none absolute top-12 inset-x-4 z-40 flex items-center justify-center">
+          <div
+            className={`flex items-center gap-2 rounded-2xl border-2 border-red-500 bg-red-950/95 px-5 py-2.5 font-black text-xs sm:text-sm text-white shadow-2xl backdrop-blur-md ${styles.popBadge}`}
+          >
+            <HeartCrackIcon className="size-5 text-red-400 animate-bounce" />
+            <span>
+              {penaltyMode === "three-lives"
+                ? "BẠN ĐÃ TỐ SAI VÀ BỊ MẤT 1 MẠNG! (-1 ❤️)"
+                : reveal?.eliminated
+                  ? "BẠN ĐÃ BỊ BẮN TRÚNG VÀ BỊ LOẠI!"
+                  : "BẠN PHẢI BÓP CÒ ROULETTE!"}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* TARGET CARD SHOWCASE INTRO OVERLAY (Khi vừa mới vào hoặc đổi vòng) */}
       {showTargetIntro && phase !== "finished" && (
@@ -223,6 +256,7 @@ export function LiarBarTable({
         <div className="grid gap-2 sm:gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {(opponents.length > 0 ? opponents : players).map((player) => {
             const member = members.find((item) => item.id === player.id)
+            const isLoser = Boolean(reveal && reveal.loserId === player.id)
             return (
               <LiarBarPlayerSeat
                 key={player.id}
@@ -232,6 +266,8 @@ export function LiarBarTable({
                 isHost={player.id === hostId}
                 isTurn={player.id === turnId && phase === "playing"}
                 penaltyMode={penaltyMode}
+                isLoser={isLoser}
+                revealEliminated={reveal?.eliminated}
               />
             )
           })}
@@ -248,6 +284,7 @@ export function LiarBarTable({
               members={members}
               target={target}
               penaltyMode={penaltyMode}
+              viewerId={viewerId}
             />
           </div>
         ) : phase === "finished" ? (
@@ -371,8 +408,20 @@ export function LiarBarTable({
       {ownPlayer?.alive && phase === "playing" && (
         <div className="relative z-10 mt-1 flex flex-col items-center">
           {/* Viewer Player Pill Badge */}
-          <div className="flex items-center gap-2.5 rounded-full bg-black/70 px-4 py-1 border border-white/15 backdrop-blur-md shadow-md mb-2">
-            <div className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-primary-foreground">
+          <div
+            className={`flex items-center gap-2.5 rounded-full px-4 py-1 border backdrop-blur-md shadow-md mb-2 transition-all ${
+              isViewerLoser
+                ? "bg-red-950/80 border-red-500 text-white ring-2 ring-red-500 animate-pulse"
+                : "bg-black/70 border-white/15"
+            }`}
+          >
+            <div
+              className={`flex size-5 items-center justify-center rounded-full text-[10px] font-black ${
+                isViewerLoser
+                  ? "bg-red-600 text-white"
+                  : "bg-primary text-primary-foreground"
+              }`}
+            >
               <UserIcon className="size-3" />
             </div>
             <span className="font-bold text-xs text-white">

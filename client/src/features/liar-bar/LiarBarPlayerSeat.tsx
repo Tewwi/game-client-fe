@@ -27,6 +27,8 @@ interface LiarBarPlayerSeatProps {
   isHost: boolean
   isTurn: boolean
   penaltyMode: PenaltyMode
+  isLoser?: boolean
+  revealEliminated?: boolean
   className?: string
 }
 
@@ -37,6 +39,8 @@ export function LiarBarPlayerSeat({
   isHost,
   isTurn,
   penaltyMode,
+  isLoser = false,
+  revealEliminated = false,
   className = "",
 }: LiarBarPlayerSeatProps) {
   const name = member?.name ?? "Người chơi"
@@ -49,20 +53,33 @@ export function LiarBarPlayerSeat({
   return (
     <div
       className={`relative flex flex-col items-center justify-between rounded-2xl border p-2.5 sm:p-3 transition-all duration-300 ${
-        isTurn && player.alive
-          ? "border-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.3)] ring-1 ring-amber-400/50"
-          : "border-white/10 bg-black/40 backdrop-blur-md"
+        isLoser
+          ? `border-red-500 bg-red-950/50 ring-4 ring-red-500/80 shadow-[0_0_30px_rgba(239,68,68,0.7)] ${styles.damageShake}`
+          : isTurn && player.alive
+            ? "border-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.3)] ring-1 ring-amber-400/50"
+            : "border-white/10 bg-black/40 backdrop-blur-md"
       } ${!player.alive ? "opacity-60 saturate-50" : ""} ${className}`}
     >
+      {/* Floating Damage / Blood Loss Indicator */}
+      {isLoser && (
+        <div
+          className={`pointer-events-none absolute -top-4 z-40 flex items-center gap-1 rounded-full bg-red-600 px-3 py-1 font-black text-xs text-white shadow-xl ring-2 ring-red-300 ${styles.damageFloat}`}
+        >
+          {penaltyMode === "three-lives" ? "💔 -1 MẠNG SỐNG!" : revealEliminated ? "💥 BỊ BẮN TRÚNG!" : "⚠️ BÓP CÒ PHẠT!"}
+        </div>
+      )}
+
       {/* Player Pill (Avatar + Name + Status) */}
       <div className="flex w-full items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="relative shrink-0">
             <div
               className={`flex size-8 sm:size-9 items-center justify-center rounded-full font-bold text-xs uppercase transition-all ${
-                isTurn && player.alive
-                  ? `bg-amber-400 text-black ring-2 ring-amber-400 ${styles.pulseTurn}`
-                  : "bg-white/10 text-white border border-white/20"
+                isLoser
+                  ? "bg-red-600 text-white ring-2 ring-red-400 animate-pulse"
+                  : isTurn && player.alive
+                    ? `bg-amber-400 text-black ring-2 ring-amber-400 ${styles.pulseTurn}`
+                    : "bg-white/10 text-white border border-white/20"
               }`}
             >
               {initial}
@@ -110,7 +127,11 @@ export function LiarBarPlayerSeat({
         </div>
 
         {/* Turn indicator badge or card count */}
-        {isTurn && player.alive ? (
+        {isLoser ? (
+          <span className="shrink-0 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse shadow-sm">
+            MẤT MÁU
+          </span>
+        ) : isTurn && player.alive ? (
           <span className="shrink-0 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black animate-pulse shadow-sm">
             LƯỢT ĐÁNH
           </span>

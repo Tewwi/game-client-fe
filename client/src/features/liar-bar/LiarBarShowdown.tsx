@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertTriangleIcon, CheckCircle2Icon, ShieldAlertIcon, SkullIcon, SparklesIcon } from "lucide-react"
+import { AlertTriangleIcon, CheckCircle2Icon, HeartCrackIcon, ShieldAlertIcon, SkullIcon, SparklesIcon } from "lucide-react"
 import type { PenaltyMode, Rank } from "./types"
 import { LiarBarCard } from "./LiarBarCard"
 import styles from "./liar-bar.module.css"
@@ -16,6 +16,7 @@ interface LiarBarShowdownProps {
   members: Array<{ id: string; name: string }>
   target: Exclude<Rank, "Rank" | "Joker">
   penaltyMode: PenaltyMode
+  viewerId?: string
 }
 
 export function LiarBarShowdown({
@@ -23,14 +24,16 @@ export function LiarBarShowdown({
   members,
   target,
   penaltyMode,
+  viewerId,
 }: LiarBarShowdownProps) {
   const accusedMember = members.find((m) => m.id === reveal.play.playerId)
   const challengerMember = members.find((m) => m.id === reveal.challengerId)
   const loserMember = members.find((m) => m.id === reveal.loserId)
 
+  const isViewerLoser = viewerId === reveal.loserId
   const accusedName = accusedMember?.name ?? "Người chơi"
   const challengerName = challengerMember?.name ?? "Người thách đấu"
-  const loserName = loserMember?.name ?? "Người thua cuộc"
+  const loserName = isViewerLoser ? "Bạn" : (loserMember?.name ?? "Người thua cuộc")
 
   // Check whether the cards actually conformed to target
   const cards = reveal.play.cards
@@ -38,11 +41,23 @@ export function LiarBarShowdown({
   const isChallengerWon = hasBluff
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border-2 border-amber-500/60 bg-gradient-to-b from-card via-card/95 to-background p-5 shadow-2xl backdrop-blur-md">
+    <div
+      className={`relative overflow-hidden rounded-3xl border-2 p-5 sm:p-6 shadow-2xl backdrop-blur-md transition-all duration-300 ${
+        isViewerLoser
+          ? "border-red-500 bg-gradient-to-b from-red-950/90 via-black/90 to-card shadow-[0_0_40px_rgba(239,68,68,0.5)]"
+          : "border-amber-500/60 bg-gradient-to-b from-card via-card/95 to-background"
+      }`}
+    >
       {/* Dramatic Top Header */}
       <div className="flex items-center justify-between border-b border-border/80 pb-3">
         <div className="flex items-center gap-2">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-500 ring-1 ring-amber-500/40">
+          <div
+            className={`flex size-9 items-center justify-center rounded-xl ring-1 ${
+              isViewerLoser
+                ? "bg-red-500/20 text-red-400 ring-red-500/50 animate-pulse"
+                : "bg-amber-500/20 text-amber-500 ring-amber-500/40"
+            }`}
+          >
             <ShieldAlertIcon className="size-5" />
           </div>
           <div>
@@ -83,7 +98,7 @@ export function LiarBarShowdown({
       {/* Cards Revealed with 3D Flip */}
       <div className="my-4 flex flex-col items-center">
         <p className="mb-3 text-xs font-medium text-muted-foreground">
-          {accusedName} đã tuyên bố đánh {cards.length} lá {target}:
+          {accusedName} đã tuyên bố cược {cards.length} lá {target}:
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -106,12 +121,14 @@ export function LiarBarShowdown({
         </div>
       </div>
 
-      {/* Verdict & Penalty Execution Banner */}
+      {/* Verdict & Blood Loss / Penalty Result Banner */}
       <div
-        className={`mt-4 rounded-xl border p-4 text-center transition-all ${
-          isChallengerWon
-            ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-950 dark:text-emerald-200"
-            : "border-amber-500/50 bg-amber-500/10 text-amber-950 dark:text-amber-200"
+        className={`mt-4 rounded-2xl border p-4 text-center transition-all ${
+          isViewerLoser
+            ? "border-red-500/80 bg-red-950/60 text-red-100 shadow-[inset_0_0_20px_rgba(239,68,68,0.4)]"
+            : isChallengerWon
+              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-950 dark:text-emerald-200"
+              : "border-amber-500/50 bg-amber-500/10 text-amber-950 dark:text-amber-200"
         }`}
       >
         <div className="flex items-center justify-center gap-2 font-black text-sm uppercase tracking-wider">
@@ -134,22 +151,39 @@ export function LiarBarShowdown({
             : `${accusedName} hoàn toàn trung thực. ${challengerName} phải chịu phạt!`}
         </p>
 
-        {/* Penalty details */}
-        <div className="mt-3 inline-flex items-center gap-2 rounded-lg bg-background/80 px-4 py-2 text-xs font-semibold shadow-inner border border-border">
-          {reveal.eliminated ? (
-            <div className="flex items-center gap-1.5 text-destructive font-bold">
-              <SkullIcon className="size-4 animate-bounce" />
-              <span>
-                {loserName} {penaltyMode === "roulette" ? "bị bắn trúng và LOẠI KHỎI BÀN!" : "hết mạng và BỊ LOẠI!"}
+        {/* Highlighted Blood Loss / Penalty Execution Display */}
+        <div
+          className={`mt-3 flex items-center justify-center gap-2 rounded-xl p-2.5 text-xs font-bold border shadow-md ${
+            isViewerLoser || reveal.eliminated
+              ? "border-red-500/80 bg-red-900/50 text-red-100 animate-pulse"
+              : "border-border bg-background/80 text-foreground"
+          }`}
+        >
+          {penaltyMode === "three-lives" ? (
+            <div className="flex items-center gap-2 text-red-400">
+              <HeartCrackIcon className="size-5 shrink-0 text-red-500 animate-bounce" />
+              <span className="text-sm">
+                {isViewerLoser
+                  ? reveal.eliminated
+                    ? "BẠN ĐÃ MẤT MẠNG CUỐI CÙNG VÀ BỊ LOẠI!"
+                    : "BẠN ĐÃ BỊ MẤT 1 MẠNG SỐNG (-1 ❤️)!"
+                  : reveal.eliminated
+                    ? `${loserName} đã mất mạng cuối cùng và BỊ LOẠI!`
+                    : `${loserName} bị trừ 1 mạng sống (-1 ❤️)!`}
+              </span>
+            </div>
+          ) : reveal.eliminated ? (
+            <div className="flex items-center gap-2 text-destructive font-black">
+              <SkullIcon className="size-5 shrink-0 text-red-500 animate-bounce" />
+              <span className="text-sm">
+                💥 {loserName} BỊ BẮN TRÚNG VÀ LOẠI KHỎI BÀN!
               </span>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 text-foreground">
-              <SparklesIcon className="size-4 text-amber-500" />
+            <div className="flex items-center gap-2 text-foreground">
+              <SparklesIcon className="size-4 shrink-0 text-amber-400" />
               <span>
-                {penaltyMode === "roulette"
-                  ? `${loserName} bóp cò... Cạch! Buồng đạn rỗng và may mắn sống sót!`
-                  : `${loserName} bị trừ 1 mạng và tiếp tục ván đấu.`}
+                {loserName} bóp cò Roulette... *Cạch!* Buồng đạn rỗng và sống sót qua lần này!
               </span>
             </div>
           )}
@@ -158,4 +192,3 @@ export function LiarBarShowdown({
     </div>
   )
 }
-
