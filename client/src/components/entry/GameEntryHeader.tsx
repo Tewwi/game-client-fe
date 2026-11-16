@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeftIcon, FlagIcon, LucideIcon, Music2Icon } from "lucide-react"
+import { ArrowLeftIcon, DicesIcon, FlagIcon, LucideIcon, Music2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
@@ -33,7 +33,7 @@ export function GameEntryHeader({ badges, kicker, title, description, stats = []
         <div className="flex flex-wrap items-center gap-2">
           {badges.map((badge, index) => (
             <span key={badge} className="badge-pill">
-              {index === 0 ? <Music2Icon className="size-3 text-primary" /> : <span className="dot-live" />}
+              {index === 0 ? title === "Liar Bar" ? <DicesIcon className="size-3 text-primary" /> : <Music2Icon className="size-3 text-primary" /> : <span className="dot-live" />}
               {badge}
             </span>
           ))}

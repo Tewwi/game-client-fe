@@ -14,6 +14,7 @@ type MediaStatus = "idle" | "ready" | "playing" | "blocked" | "ended"
 export function useYoutubeAudio(videoUrl: string | null, paused = false, startPercent = 0, playbackElapsedMs = 0) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const playerRef = useRef<unknown>(null)
+  const readyRef = useRef(false)
   const pendingPlayRef = useRef(!paused)
   const pausedRef = useRef(paused)
   const [status, setStatus] = useState<MediaStatus>("idle")
@@ -45,7 +46,7 @@ export function useYoutubeAudio(videoUrl: string | null, paused = false, startPe
       pendingPlayRef.current = false
       const player = playerRef.current as { pauseVideo?: () => void } | null
       try {
-        player?.pauseVideo?.()
+        if (readyRef.current) player?.pauseVideo?.()
       } catch {
         // ignore
       }
@@ -53,7 +54,7 @@ export function useYoutubeAudio(videoUrl: string | null, paused = false, startPe
       pendingPlayRef.current = true
       const player = playerRef.current as { playVideo?: () => void } | null
       try {
-        player?.playVideo?.()
+        if (readyRef.current) player?.playVideo?.()
       } catch {
         // ignore
       }
@@ -67,6 +68,7 @@ export function useYoutubeAudio(videoUrl: string | null, paused = false, startPe
     if (!videoUrl || !containerRef.current) return
 
     pendingPlayRef.current = !pausedRef.current
+    readyRef.current = false
     setStatus("idle")
 
     const observer = new MutationObserver(() => {
@@ -114,6 +116,7 @@ export function useYoutubeAudio(videoUrl: string | null, paused = false, startPe
         events: {
           onReady: () => {
             if (cancelled) return
+            readyRef.current = true
             setStatus("ready")
             const player = playerRef.current as { playVideo?: () => void; seekTo?: (s: number, a: boolean) => void; getDuration?: () => number } | null
             if (player) seekToStartPercent(player as { seekTo(s: number, a: boolean): void; getDuration(): number })
@@ -161,14 +164,16 @@ export function useYoutubeAudio(videoUrl: string | null, paused = false, startPe
         // ignore teardown errors
       }
       playerRef.current = null
+      readyRef.current = false
     }
   }, [videoUrl, loadApi, startPercent, playbackElapsedMs])
 
   const play = useCallback(() => {
     const player = playerRef.current as { playVideo?: () => void } | null
+    pendingPlayRef.current = true
+    if (!readyRef.current) return
     try {
       player?.playVideo?.()
-      if (!player?.playVideo) pendingPlayRef.current = true
     } catch {
       pendingPlayRef.current = true
       setStatus("blocked")
@@ -177,12 +182,13 @@ export function useYoutubeAudio(videoUrl: string | null, paused = false, startPe
 
   const pause = useCallback(() => {
     const player = playerRef.current as { pauseVideo?: () => void } | null
+    pendingPlayRef.current = false
+    if (!readyRef.current) return
     try {
       player?.pauseVideo?.()
     } catch {
       // ignore
     }
-    pendingPlayRef.current = false
   }, [])
 
   return { containerRef, status, play, pause }

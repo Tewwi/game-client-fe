@@ -73,16 +73,13 @@ export function SongGuessPlayer({
   )
 
   if (hiddenUnlessBlocked) {
-    if (status !== "blocked") {
-      return (
-        <div className="hidden" aria-hidden="true">
-          {audioHost}
-        </div>
-      )
-    }
-
     return (
-      <section className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-3 ${className}`}>
+      <section
+        aria-hidden={status !== "blocked"}
+        className={status === "blocked"
+          ? `flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-3 ${className}`
+          : "hidden"}
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-elevated">
             <HeadphonesIcon className="size-4 text-muted-foreground" />

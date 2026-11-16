@@ -19,8 +19,8 @@ const fontMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Song Guess",
-  description: "Đoán tên bài hát cùng bạn bè.",
+  title: "Uwu Games",
+  description: "Song Guess và Liar Bar cùng bạn bè.",
 }
 
 export default function RootLayout({

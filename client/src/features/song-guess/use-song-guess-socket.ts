@@ -9,19 +9,12 @@ import { clearSongGuessSession, getSongGuessSession, storeSongGuessSession } fro
 import type {
   SongGuessAck,
   SongGuessAnswerResult,
-  SongGuessChatMessage,
   SongGuessConfig,
   SongGuessSession,
   SongGuessSnapshot,
 } from "./types"
 
 const ACK_TIMEOUT_MS = 8_000
-
-function mergeMessages(current: SongGuessChatMessage[], incoming: SongGuessChatMessage[]) {
-  const byId = new Map(current.map((message) => [message.id, message]))
-  for (const message of incoming) byId.set(message.id, message)
-  return [...byId.values()].sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt))
-}
 
 export function useSongGuessSocket(code?: string, enabled = true) {
   const socketRef = useRef<Socket | null>(null)
@@ -33,7 +26,7 @@ export function useSongGuessSocket(code?: string, enabled = true) {
   const [connectionError, setConnectionError] = useState(false)
   const [snapshot, setSnapshotState] = useState<SongGuessSnapshot | null>(null)
   const [clockOffsetMs, setClockOffsetMs] = useState(0)
-  const [messages, setMessages] = useState<SongGuessChatMessage[]>([])
+  const [sessionEpoch, setSessionEpoch] = useState(0)
 
   const acceptSnapshot = useCallback((next: SongGuessSnapshot) => {
     if (!isNewerSongGuessSnapshot(snapshotRef.current, next)) return
@@ -53,12 +46,14 @@ export function useSongGuessSocket(code?: string, enabled = true) {
           resolve({ ok: false, error: "TIMEOUT", retryable: true })
         }
       }, ACK_TIMEOUT_MS)
-      socket.emit(event, payload, (ack: SongGuessAck<T>) => {
+      const onAck = (ack: SongGuessAck<T>) => {
         if (settled) return
         settled = true
         window.clearTimeout(timer)
         resolve(ack)
-      })
+      }
+      if (payload === undefined) socket.emit(event, onAck)
+      else socket.emit(event, payload, onAck)
     })
     const first = await send()
     // A timed-out mutation may already have committed. Its retry must carry the
@@ -89,18 +84,13 @@ export function useSongGuessSocket(code?: string, enabled = true) {
     }
   }, [emitAck])
 
-  const loadHistory = useCallback(async () => {
-    const result = await emitAck<SongGuessChatMessage[]>("chat:history", {})
-    if (result.ok) setMessages((current) => mergeMessages(current, result.data))
-  }, [emitAck])
-
   const applySession = useCallback((session: SongGuessSession, name: string) => {
     storeSongGuessSession(session.code, { participantId: session.participantId, token: session.token, name })
     setSessionError(null)
     acceptSnapshot(session.snapshot)
-    void loadHistory()
+    setSessionEpoch((current) => current + 1)
     void sync()
-  }, [acceptSnapshot, loadHistory, sync])
+  }, [acceptSnapshot, sync])
 
   const command = useMemo(() => ({
     create: async (name: string, config: SongGuessConfig) => {
@@ -135,10 +125,9 @@ export function useSongGuessSocket(code?: string, enabled = true) {
     next: () => mutation("song-guess:next"),
     continue: () => mutation("song-guess:continue"),
     rematch: () => mutation("song-guess:rematch"),
-    sendChat: (payload: { text: string } | { gifUrl: string }) =>
-      mutation<SongGuessChatMessage>("chat:send", payload),
+    chatTicket: () => emitAck<{ ticket: string; expiresAt: string }>("chat:ticket", undefined),
     sync,
-  }), [mutation, sync, applySession])
+  }), [mutation, emitAck, sync, applySession])
 
   useEffect(() => {
     if (!enabled) return
@@ -166,7 +155,10 @@ export function useSongGuessSocket(code?: string, enabled = true) {
         })
       }
     })
-    socket.on("disconnect", () => setConnected(false))
+    socket.on("disconnect", () => {
+      setConnected(false)
+      setSessionEpoch(0)
+    })
     socket.on("connect_error", () => {
       if (!active) return
       setConnectionError(true)
@@ -175,13 +167,11 @@ export function useSongGuessSocket(code?: string, enabled = true) {
     socket.on("room:snapshot", (next: SongGuessSnapshot) => {
       if (active) acceptSnapshot(next)
     })
-    socket.on("chat:message", (message: SongGuessChatMessage) => {
-      if (active) setMessages((current) => mergeMessages(current, [message]))
-    })
     socket.on("session:replaced", () => {
       if (!active) return
       setSessionError("SESSION_REPLACED")
       setConnected(false)
+      setSessionEpoch(0)
       socket.disconnect()
     })
 
@@ -199,15 +189,19 @@ export function useSongGuessSocket(code?: string, enabled = true) {
       window.clearInterval(syncTimer)
       socket.disconnect()
       socketRef.current = null
+      snapshotRef.current = null
+      setSnapshotState(null)
+      setSessionEpoch(0)
     }
   }, [acceptSnapshot, code, command, enabled])
 
   return {
-    connected, restoring, sessionError, connectionError, snapshot, clockOffsetMs, messages, command,
+    connected, restoring, sessionError, connectionError, snapshot, clockOffsetMs, sessionEpoch, command,
     retryConnection: () => socketRef.current?.connect(),
     disconnect: () => {
       socketRef.current?.disconnect()
       setConnected(false)
+      setSessionEpoch(0)
     },
   }
 }

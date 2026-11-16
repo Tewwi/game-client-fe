@@ -1,5 +1,6 @@
 import type { ComponentType } from "react"
 import { SongGuessApp } from "@/features/song-guess/SongGuessApp"
+import { LiarBarApp } from "@/features/liar-bar/LiarBarApp"
 
 export type GameStat = { value: string; label: string }
 export type Game = {
@@ -28,6 +29,20 @@ export const games: Game[] = [{
   icon: "music",
   accent: "from-primary to-primary/60",
   component: SongGuessApp,
+}, {
+  id: "liar-bar",
+  name: "Liar Bar",
+  description: "Đánh bài úp, đọc vị đối thủ và quyết định khi nào nên thách đấu.",
+  badge: "Multiplayer",
+  tag: "Bài & chiến thuật",
+  stats: [
+    { value: "2–4", label: "Người chơi" },
+    { value: "30s", label: "Mỗi lượt" },
+    { value: "2", label: "Chế độ phạt" },
+  ],
+  icon: "cards",
+  accent: "from-primary to-primary/60",
+  component: LiarBarApp,
 }]
 
 export function getGame(id: string): Game | undefined {

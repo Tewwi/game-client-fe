@@ -16,12 +16,12 @@ export function HomeClient() {
           </div>
           <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
-              <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Đoán tên bài hát</h1>
-              <p className="mt-4 text-sm leading-7 text-muted-foreground sm:text-base">Nghe giai điệu, đoán bài hát và thi điểm cùng bạn bè trong phòng realtime.</p>
+              <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Chơi cùng bạn bè</h1>
+              <p className="mt-4 text-sm leading-7 text-muted-foreground sm:text-base">Chọn Song Guess hoặc Liar Bar, tạo phòng và bắt đầu một trận realtime cùng bạn bè.</p>
             </div>
             <div className="flex shrink-0 items-center gap-3 rounded-xl border bg-card px-4 py-3">
               <span className="grid size-10 place-items-center rounded-lg border bg-elevated"><Music2Icon className="size-5 text-primary" /></span>
-              <div><div className="label-mono">Chế độ</div><div className="text-sm font-semibold">Song Guess · Multiplayer</div></div>
+              <div><div className="label-mono">Chế độ</div><div className="text-sm font-semibold">2 game · Multiplayer</div></div>
             </div>
           </div>
         </section>

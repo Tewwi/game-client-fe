@@ -10,6 +10,8 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
 import type { SystemNote } from "@/components/room/system-notes"
 import type { Ack, ChatMessage } from "@/shared/types"
+import { chatErrorMessage } from "@/features/song-guess/chat-error-message"
+import { ChatGifPicker } from "./ChatGifPicker"
 
 type RoomChatProps = {
   messages: ChatMessage[]
@@ -18,6 +20,11 @@ type RoomChatProps = {
   connected: boolean
   disabled?: boolean
   onSend(text: string): Promise<Ack<ChatMessage>>
+  onSendGif(url: string): Promise<Ack<ChatMessage>>
+  onRetry(): void
+  onHistory(): void
+  status: "idle" | "connecting" | "connected" | "offline" | "removed"
+  error: string | null
 }
 
 type ChatItem =
@@ -31,6 +38,11 @@ export function RoomChat({
   connected,
   disabled = false,
   onSend,
+  onSendGif,
+  onRetry,
+  onHistory,
+  status,
+  error,
 }: RoomChatProps) {
   const scrollRootRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
@@ -49,10 +61,8 @@ export function RoomChat({
   const submit = async () => {
     if (sendDisabled) return
 
-    // Queue the draft while disconnected: the message is sent automatically
-    // once the connection is restored (retrying via the same command).
     if (!connected) {
-      toast.info("Đang mất kết nối, tin nhắn sẽ được gửi khi kết nối lại")
+      toast.info("Chat đang mất kết nối. Bản nháp vẫn được giữ lại.")
       return
     }
 
@@ -66,52 +76,8 @@ export function RoomChat({
       return
     }
 
-    const message =
-      result.error === "RATE_LIMITED"
-        ? "Bạn đang gửi quá nhanh"
-        : result.error === "CHAT_DISABLED"
-          ? "Chat đã tắt ở màn kết quả"
-          : result.error === "DISCONNECTED" || result.error === "TIMEOUT"
-            ? "Mất kết nối phòng"
-            : "Không gửi được tin nhắn"
-    toast.error(message)
+    toast.error(chatErrorMessage(result.error))
   }
-
-  // Auto-send the queued draft once the connection is restored.
-  const sentQueuedDraftRef = useRef(false)
-  useEffect(() => {
-    if (!connected) {
-      sentQueuedDraftRef.current = false
-      return
-    }
-    if (sentQueuedDraftRef.current) return
-    if (!trimmedText || disabled) return
-    sentQueuedDraftRef.current = true
-    const draft = trimmedText
-
-    // Defer state updates out of the effect body to avoid cascading renders.
-    const timeout = setTimeout(() => {
-      setText("")
-      setSending(true)
-      void onSend(draft).then((result) => {
-        setSending(false)
-        if (result.ok) {
-          stickToBottomRef.current = true
-          return
-        }
-        // Put the draft back so the user can retry manually.
-        setText((current) => (current.trim().length === 0 ? draft : current))
-        toast.error(
-          result.error === "RATE_LIMITED"
-            ? "Bạn đang gửi quá nhanh"
-            : "Không gửi được tin nhắn"
-        )
-      })
-    }, 0)
-
-    return () => clearTimeout(timeout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connected])
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -131,6 +97,15 @@ export function RoomChat({
     if (viewport) {
       viewport.scrollTop = viewport.scrollHeight
     }
+  }
+
+  const sendGif = async (url: string) => {
+    const result = await onSendGif(url)
+    if (!result.ok) {
+      toast.error(chatErrorMessage(result.error))
+      return false
+    }
+    return true
   }
 
   useEffect(() => {
@@ -162,6 +137,13 @@ export function RoomChat({
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3 rounded-lg border bg-card p-3 transition-shadow duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/50">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{status === "connected" ? "Chat đã kết nối" : status === "connecting" ? "Đang kết nối chat…" : status === "removed" ? "Phiên chat đã kết thúc" : "Chat đang mất kết nối"}{error ? ` · ${chatErrorMessage(error)}` : ""}</span>
+        <div className="flex gap-1">
+          {connected ? <Button type="button" variant="ghost" size="sm" onClick={onHistory}>Tải tin</Button> : null}
+          {!connected && status !== "idle" ? <Button type="button" variant="outline" size="sm" onClick={onRetry}>Thử lại</Button> : null}
+        </div>
+      </div>
       <ScrollArea ref={scrollRootRef} className="min-h-0 w-full flex-1">
         <div className="min-w-0 px-3 pt-3">
           {items.length === 0 ? (
@@ -257,7 +239,7 @@ export function RoomChat({
           onChange={(event) => setText(event.target.value)}
           onKeyDown={handleKeyDown}
         />
-        <Button type="button" variant="outline" size="sm" disabled title="GIF tạm chưa khả dụng">GIF</Button>
+        <ChatGifPicker disabled={disabled || !connected || sending} onSelect={sendGif} />
         <Button size="icon" type="submit" disabled={sendDisabled} aria-label="Gửi tin nhắn">
           <SendIcon />
         </Button>

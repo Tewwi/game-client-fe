@@ -26,6 +26,7 @@ import { SongGuessPlayer } from "./SongGuessPlayer"
 import { SongGuessResult } from "./SongGuessResult"
 import type { SongGuessAck, SongGuessChatMessage, SongGuessSnapshot } from "./types"
 import { useSongGuessSocket } from "./use-song-guess-socket"
+import { useChatSocket } from "./use-chat-socket"
 
 function chatForUi(message: SongGuessChatMessage): ChatMessage {
   return { ...message, sentAt: Date.parse(message.sentAt) }
@@ -40,8 +41,12 @@ type SongReveal = NonNullable<SongGuessSnapshot["reveal"]>
 export function SongGuessRoomClient({ code }: { code: string }) {
   const router = useRouter()
   const { setRoomChat } = useUiMode()
-  const { connected, restoring, sessionError, connectionError, snapshot, clockOffsetMs, messages, command, retryConnection, disconnect } =
+  const { connected, restoring, sessionError, connectionError, snapshot, clockOffsetMs, sessionEpoch, command, retryConnection, disconnect } =
     useSongGuessSocket(code)
+  const chatSession = connected && !restoring && !sessionError && sessionEpoch > 0 && snapshot?.code === code && snapshot.viewer
+    ? `${code}:${snapshot.viewer.id}:${sessionEpoch}` : null
+  const { messages, status: chatStatus, error: chatError, send: sendChat, history: chatHistory, retry: retryChat } =
+    useChatSocket(chatSession, command.chatTicket)
   const [name, setName] = useState("")
   const [joining, setJoining] = useState(false)
   const [answering, setAnswering] = useState(false)
@@ -70,8 +75,8 @@ export function SongGuessRoomClient({ code }: { code: string }) {
   const uiMessages = useMemo(() => messages.map(chatForUi), [messages])
 
   const sendChatForUi = useCallback(
-    async (payload: { text: string } | { gifUrl: string }) => ackForUi(await command.sendChat(payload)),
-    [command]
+    async (payload: { text: string } | { gifUrl: string }) => ackForUi(await sendChat(payload)),
+    [sendChat]
   )
 
   const leaveRoom = () => {
@@ -192,7 +197,7 @@ export function SongGuessRoomClient({ code }: { code: string }) {
   const reveal = snapshot.reveal
   const phase = snapshot.phase
   const canAnswer = connected && phase === "playing" && Boolean(round) && !round?.viewerAnswered && !answering
-  const canChat = connected && (phase === "lobby" || phase === "roundReveal")
+  const canChat = chatStatus === "connected"
   const roundStartedAt = round ? Date.parse(round.startedAt) + clockOffsetMs : undefined
   const deadlineAt = round ? Date.parse(round.deadlineAt) + clockOffsetMs : 0
   const roundNumber = round?.roundNumber ?? reveal?.roundNumber ?? 0
@@ -222,9 +227,14 @@ export function SongGuessRoomClient({ code }: { code: string }) {
       <RoomChat
         messages={uiMessages}
         viewerId={viewer.id}
-        connected={connected}
+        connected={canChat}
         disabled={!canChat}
         onSend={async (text) => sendChatForUi({ text })}
+        onSendGif={async (gifUrl) => sendChatForUi({ gifUrl })}
+        status={chatStatus}
+        error={chatError}
+        onRetry={retryChat}
+        onHistory={() => void chatHistory()}
       />
     </div>
   )
@@ -348,11 +358,11 @@ export function SongGuessRoomClient({ code }: { code: string }) {
                 className="sm:order-first"
                 key={round ? `${round.id}-${round.revision}` : `reveal-${reveal?.roundId ?? "idle"}`}
                 thumbnailUrl={
-                  round
-                    ? snapshot.config.progressiveThumbnailReveal
-                      ? round.thumbnailUrl
+                  phase === "roundReveal"
+                    ? (reveal?.resourceUrl ?? round?.thumbnailUrl ?? null)
+                    : snapshot.config.progressiveThumbnailReveal
+                      ? (round?.thumbnailUrl ?? null)
                       : null
-                    : (reveal?.resourceUrl ?? null)
                 }
                 startedAt={round ? roundStartedAt : undefined}
                 deadlineAt={round ? deadlineAt : undefined}

@@ -1,12 +1,12 @@
 import Link from "next/link"
-import { ArrowRightIcon, Music2Icon } from "lucide-react"
+import { ArrowRightIcon, DicesIcon, Music2Icon } from "lucide-react"
 import type { Game } from "@/games/registry"
 
 export function GameCard({ game }: { game: Game }) {
   return (
     <Link href={`/game/${game.id}`} className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/40">
       <div className="flex items-start justify-between gap-3 p-5 pb-3">
-        <span className="badge-pill"><Music2Icon className="size-3.5 text-primary" />{game.badge}</span>
+        <span className="badge-pill">{game.icon === "cards" ? <DicesIcon className="size-3.5 text-primary" /> : <Music2Icon className="size-3.5 text-primary" />}{game.badge}</span>
         <span className="label-mono pt-1">{game.tag}</span>
       </div>
       <div className="px-5 pb-4">
