@@ -42,7 +42,7 @@ export function LiarBarShowdown({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-3xl border-2 p-5 sm:p-6 shadow-2xl backdrop-blur-md transition-all duration-300 ${
+      className={`relative overflow-hidden rounded-3xl border-2 p-5 sm:p-6 shadow-2xl backdrop-blur-md transition-all duration-300 ${styles.showdown} ${
         isViewerLoser
           ? "border-red-500 bg-gradient-to-b from-red-950/90 via-black/90 to-card shadow-[0_0_40px_rgba(239,68,68,0.5)]"
           : "border-amber-500/60 bg-gradient-to-b from-card via-card/95 to-background"
@@ -123,7 +123,8 @@ export function LiarBarShowdown({
 
       {/* Verdict & Blood Loss / Penalty Result Banner */}
       <div
-        className={`mt-4 rounded-2xl border p-4 text-center transition-all ${
+        style={{ animationDelay: `${(cards.length - 1) * 150 + 500}ms` }}
+        className={`mt-4 rounded-2xl border p-4 text-center ${styles.verdict} ${
           isViewerLoser
             ? "border-red-500/80 bg-red-950/60 text-red-100 shadow-[inset_0_0_20px_rgba(239,68,68,0.4)]"
             : isChallengerWon

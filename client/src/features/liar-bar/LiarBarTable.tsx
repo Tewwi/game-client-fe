@@ -179,10 +179,10 @@ export function LiarBarTable({
       {showTargetIntro && phase !== "finished" && (
         <div
           onClick={() => setShowTargetIntro(false)}
-          className="absolute inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-black/75 p-4 backdrop-blur-md transition-opacity duration-300 animate-in fade-in"
+          className={`absolute inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-black/75 p-4 backdrop-blur-md ${styles.targetBackdrop}`}
         >
           <div
-            className={`relative flex flex-col items-center rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#1f1917] via-[#151110] to-[#0d0a09] p-6 text-center shadow-2xl ${styles.targetShowcase} ${styles.targetGlowPulse}`}
+            className={`relative flex flex-col items-center rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#1f1917] via-[#151110] to-[#0d0a09] p-6 text-center shadow-2xl ${styles.targetShowcase}`}
           >
             <div className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 font-mono text-xs font-black uppercase tracking-widest text-amber-300 border border-amber-500/30">
               <SparklesIcon className="size-3.5" /> MỤC TIÊU VÒNG {round}
@@ -289,7 +289,7 @@ export function LiarBarTable({
           </div>
         ) : phase === "finished" ? (
           /* If in FINISHED phase: Show Victory Banner */
-          <div className="w-full max-w-md my-2 rounded-2xl border-2 border-amber-500/60 bg-black/70 p-5 text-center backdrop-blur-md shadow-2xl">
+          <div className={`w-full max-w-md my-2 rounded-2xl border-2 border-amber-500/60 bg-black/70 p-5 text-center backdrop-blur-md shadow-2xl ${styles.victory}`}>
             <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-400 text-black shadow-lg">
               <TrophyIcon className="size-6" />
             </div>
@@ -361,7 +361,12 @@ export function LiarBarTable({
                               animationDelay: `${index * 50}ms`,
                             }}
                           >
-                            <LiarBarCard faceDown size="sm" />
+                            <LiarBarCard
+                              faceDown
+                              size="sm"
+                              className={styles.betCardDrop}
+                              style={{ animationDelay: `${index * 60}ms` }}
+                            />
                           </div>
                         )
                       })}
@@ -451,7 +456,7 @@ export function LiarBarTable({
                 <div
                   key={`${round}-${index}`}
                   style={fanStyle}
-                  className="transition-all duration-200 hover:-translate-y-4 hover:z-30 cursor-pointer"
+                  className={`${styles.handCard} hover:z-30 cursor-pointer`}
                   onClick={() => onCardClick(index)}
                 >
                   <LiarBarCard
@@ -471,7 +476,7 @@ export function LiarBarTable({
               size="sm"
               disabled={!myTurn || busy || selected.length < 1}
               onClick={onPlay}
-              className={`font-bold h-9 px-4 rounded-xl ${
+              className={`font-bold h-9 px-4 rounded-xl ${styles.actionButton} ${
                 myTurn && selected.length >= 1
                   ? "bg-amber-400 hover:bg-amber-500 text-black shadow-lg ring-2 ring-amber-300/60"
                   : ""
@@ -487,7 +492,7 @@ export function LiarBarTable({
               variant="outline"
               disabled={!myTurn || busy || !lastPlay}
               onClick={onChallenge}
-              className={`font-bold h-9 px-4 rounded-xl ${
+              className={`font-bold h-9 px-4 rounded-xl ${styles.actionButton} ${
                 myTurn && lastPlay
                   ? "border-red-500 text-red-400 hover:bg-red-500/20 hover:text-red-300 ring-1 ring-red-500/50 bg-red-950/40"
                   : "border-white/20 text-white/50"

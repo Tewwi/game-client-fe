@@ -2,9 +2,17 @@
 
 @keyframes cardFlip {
   0% {
-    transform: perspective(800px) rotateY(180deg);
+    opacity: 0;
+    transform: perspective(800px) translateY(10px) rotateY(90deg);
+  }
+  35% {
+    opacity: 1;
+  }
+  75% {
+    transform: perspective(800px) translateY(-2px) rotateY(-6deg);
   }
   100% {
+    opacity: 1;
     transform: perspective(800px) rotateY(0deg);
   }
 }
@@ -54,15 +62,14 @@
 @keyframes betCardDrop {
   0% {
     opacity: 0;
-    transform: scale(1.65) translateY(-35px);
-    filter: drop-shadow(0 25px 25px rgba(0, 0, 0, 0.8));
+    transform: translateY(-26px) scale(1.2) rotate(-5deg);
   }
   55% {
     opacity: 1;
-    transform: scale(1.12) translateY(-6px);
+    transform: translateY(3px) scale(0.97) rotate(1deg);
   }
   80% {
-    transform: scale(0.96) translateY(2px);
+    transform: translateY(-2px) scale(1.01);
   }
   100% {
     opacity: 1;
@@ -74,14 +81,14 @@
 @keyframes targetShowcase {
   0% {
     opacity: 0;
-    transform: scale(0.3) rotate(-15deg);
+    transform: translateY(18px) scale(0.9) rotate(-3deg);
   }
   60% {
     opacity: 1;
-    transform: scale(1.12) rotate(3deg);
+    transform: translateY(-3px) scale(1.02) rotate(0.5deg);
   }
   80% {
-    transform: scale(0.96) rotate(-1deg);
+    transform: translateY(1px) scale(0.995);
   }
   100% {
     opacity: 1;
@@ -134,10 +141,11 @@
 
 @keyframes damageShake {
   0%, 100% { transform: translate(0, 0); }
-  10%, 50%, 90% { transform: translate(-8px, 5px) rotate(-0.8deg); }
-  20%, 60% { transform: translate(8px, -5px) rotate(0.8deg); }
-  30%, 70% { transform: translate(-6px, -3px); }
-  40%, 80% { transform: translate(6px, 3px); }
+  15% { transform: translate(-5px, 2px) rotate(-0.4deg); }
+  30% { transform: translate(4px, -2px) rotate(0.3deg); }
+  45% { transform: translate(-3px, 1px); }
+  60% { transform: translate(2px, -1px); }
+  80% { transform: translate(-1px, 0); }
 }
 
 @keyframes damageFloat {
@@ -160,7 +168,8 @@
 }
 
 .cardFlip {
-  animation: cardFlip 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  backface-visibility: hidden;
+  animation: cardFlip 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .pulseTurn {
@@ -180,11 +189,12 @@
 }
 
 .betCardDrop {
-  animation: betCardDrop 0.55s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  animation: betCardDrop 0.48s cubic-bezier(0.25, 1, 0.5, 1) both;
 }
 
 .targetShowcase {
-  animation: targetShowcase 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  animation: targetShowcase 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    targetGlowPulse 3s ease-in-out 0.65s infinite;
 }
 
 .targetGlowPulse {
@@ -225,4 +235,115 @@
     radial-gradient(#5a1212 15%, transparent 16%);
   background-size: 16px 16px;
   background-position: 0 0, 8px 8px;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.targetBackdrop {
+  animation: backdropIn 0.22s ease-out both;
+}
+
+.showdown,
+.victory {
+  animation: panelIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.verdict {
+  animation: panelIn 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.handCard {
+  transform-origin: 50% 100%;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cardSurface {
+  transition: translate 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.18s ease-out, border-color 0.2s ease-out,
+    box-shadow 0.25s ease-out, opacity 0.2s ease-out;
+}
+
+.handCard:focus-within {
+  z-index: 60 !important;
+}
+
+.handCard:focus-within .cardSurface:not(:disabled) {
+  translate: 0 -6px;
+}
+
+.cardSurface:not(:disabled):active {
+  scale: 0.97;
+}
+
+.selectedBadge {
+  animation: popBadge 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.actionButton {
+  transition: translate 0.18s ease-out, scale 0.15s ease-out,
+    background-color 0.2s ease-out, color 0.2s ease-out,
+    box-shadow 0.2s ease-out, opacity 0.2s ease-out;
+}
+
+.actionButton:not(:disabled):active {
+  scale: 0.96;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .handCard:hover .cardSurface:not(:disabled) {
+    translate: 0 -8px;
+  }
+
+  .actionButton:not(:disabled):hover {
+    translate: 0 -2px;
+  }
+}
+
+/* Keep existing Tailwind animations in this feature motion-safe as well. */
+@media (prefers-reduced-motion: reduce) {
+  .feltTable,
+  .feltTable *,
+  .showdown,
+  .showdown *,
+  .cardFlip,
+  .pulseTurn,
+  .floatCard,
+  .tensionShake,
+  .stampIn,
+  .betCardDrop,
+  .targetShowcase,
+  .targetGlowPulse,
+  .popBadge,
+  .damageFlashOverlay,
+  .damageShake,
+  .damageFloat,
+  .cardSurface,
+  .selectedBadge,
+  .handCard,
+  .actionButton {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+  }
+
+  .handCard .cardSurface,
+  .actionButton {
+    translate: none !important;
+    scale: none !important;
+  }
 }
