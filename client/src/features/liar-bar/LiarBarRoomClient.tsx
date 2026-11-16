@@ -221,12 +221,12 @@ export function LiarBarRoomClient({ code }: { code: string }) {
         leaveDescription="Rời phòng sẽ xóa quyền tham gia và phiên khôi phục của bạn."
         extraBadges={
           <span className="badge-pill font-mono font-bold text-amber-500">
-            {snapshot.penaltyMode === "roulette" ? "ROULETTE" : "BA MẠNG"}
+            {snapshot.penaltyMode === "roulette" ? "Roulette" : "Ba mạng"}
           </span>
         }
       />
 
-      <div className="mx-auto grid w-full max-w-[84rem] gap-5 px-3 py-4 sm:px-6 sm:py-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mx-auto grid w-full max-w-[84rem] gap-5 px-3 py-4 sm:px-6 sm:py-5 xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-4">
           {!attached && (
             <p
@@ -306,15 +306,15 @@ export function LiarBarRoomClient({ code }: { code: string }) {
         </div>
 
         {/* Aside: Room Chat */}
-        <aside className="min-w-0 space-y-3">
+        <aside className="min-w-0 space-y-3 xl:sticky xl:top-20 xl:self-start">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">Chat sòng bạc</h2>
+            <h2 className="text-base font-bold">Trò chuyện tại bàn</h2>
             <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
               {members.length} người
             </span>
           </div>
 
-          <div className="h-[480px] lg:h-[620px] lg:sticky lg:top-20">
+          <div className="h-[360px] xl:h-[640px]">
             <RoomChat
               messages={chatMessages}
               viewerId={viewerId ?? ""}

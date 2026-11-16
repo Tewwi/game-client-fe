@@ -141,7 +141,7 @@ export function LiarBarTable({
 
   return (
     <div
-      className={`relative flex min-h-[570px] flex-col justify-between overflow-hidden rounded-[32px] sm:rounded-[48px] border-4 p-3 sm:p-5 shadow-2xl transition-all duration-300 ${
+      className={`relative overflow-hidden border-2 shadow-2xl transition-colors duration-300 ${styles.tableLayout} ${
         isViewerLoser
           ? `border-red-600 ${styles.damageShake}`
           : "border-amber-950/60"
@@ -149,7 +149,7 @@ export function LiarBarTable({
     >
       {/* Table Inner Felt Oval Inset */}
       <div
-        className={`pointer-events-none absolute inset-2.5 rounded-[26px] sm:rounded-[42px] border transition-colors duration-300 ${
+        className={`pointer-events-none absolute inset-2 rounded-[20px] sm:rounded-[28px] border transition-colors duration-300 ${
           isViewerLoser ? "border-red-500/50" : "border-amber-500/20"
         }`}
       />
@@ -212,10 +212,10 @@ export function LiarBarTable({
       )}
 
       {/* TOP HEADER: Table Title, Round, Mode & Timer */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-2.5 px-2">
+      <div className={`${styles.tableHeader} relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/10`}>
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-widest text-amber-400">
-            VÒNG {round}
+          <span className="font-serif text-lg font-bold text-amber-100">
+            Vòng {round}
           </span>
           <span className="text-white/30">·</span>
           <div className="flex items-center gap-1.5">
@@ -252,8 +252,9 @@ export function LiarBarTable({
       </div>
 
       {/* OPPONENTS AREA (Top Flank of the Oval Table) */}
-      <div className="relative z-10 my-1 px-1">
-        <div className="grid gap-2 sm:gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={`${styles.opponentsArea} relative z-10`}>
+        <h2 className="mb-3 text-sm font-semibold text-amber-100/70">Người chơi tại bàn</h2>
+        <div className={styles.opponentList}>
           {(opponents.length > 0 ? opponents : players).map((player) => {
             const member = members.find((item) => item.id === player.id)
             const isLoser = Boolean(reveal && reveal.loserId === player.id)
@@ -275,7 +276,7 @@ export function LiarBarTable({
       </div>
 
       {/* CENTER ARENA: Circular Turn Arc, Target Coaster & The Pot */}
-      <div className="relative z-10 my-auto flex flex-col items-center justify-center py-2">
+      <div className={`${styles.tableArena} relative z-10 flex flex-col items-center justify-center`}>
         {/* If in REVEALING phase: Show Showdown */}
         {phase === "revealing" && reveal ? (
           <div className="w-full max-w-xl my-1">
@@ -315,43 +316,43 @@ export function LiarBarTable({
           </div>
         ) : (
           /* Normal PLAYING phase: Circular Turn Arc with Target & Played Pile */
-          <div className="relative flex flex-col items-center justify-center">
+          <div className="relative flex w-full flex-col items-center justify-center gap-5">
             {/* Glowing Turn Indicator Circle Arc */}
-            <div className="relative flex items-center justify-center rounded-full p-4 sm:p-6 border border-white/10 bg-black/30 backdrop-blur-xs shadow-inner">
+            <div className="relative flex w-full max-w-md items-center justify-center rounded-[28px] px-6 py-7 sm:py-9 border border-white/10 bg-black/15">
               {/* Circular colored arc ring */}
               <div
-                className={`absolute inset-0 rounded-full border-2 transition-all duration-500 ${
+                className={`pointer-events-none absolute inset-0 rounded-[28px] border transition-colors duration-500 ${
                   isMyTurn
-                    ? "border-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.4)] animate-pulse"
+                    ? "border-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.15)]"
                     : "border-emerald-500/40"
                 }`}
               />
 
-              <div className="flex items-center gap-6 sm:gap-8">
+              <div className="flex w-full items-center justify-evenly gap-8">
                 {/* Target Coaster with Continuous Golden Glow */}
                 <div className="flex flex-col items-center">
-                  <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-amber-400/90">
+                  <span className="mb-3 text-xs font-semibold text-amber-400/90">
                     Mục tiêu
                   </span>
                   <div className={`relative rounded-xl p-0.5 bg-gradient-to-br from-amber-500/40 to-transparent shadow-lg ${styles.targetGlowPulse}`}>
-                    <LiarBarCard rank={target} size="sm" isTarget />
+                    <LiarBarCard rank={target} size="md" isTarget />
                   </div>
                 </div>
 
                 {/* The Pot: Played Cards Pile WITH SCALE-UP THEN SCALE-DOWN DROP EFFECT */}
                 <div className="flex flex-col items-center min-w-[70px]">
-                  <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-amber-200/70">
+                  <span className="mb-3 text-xs font-semibold text-amber-200/70">
                     Bài đã cược
                   </span>
 
                   {lastPlay ? (
                     <div
                       key={lastPlayKey}
-                      className={`relative flex items-center justify-center h-16 w-12 sm:h-20 sm:w-16 ${styles.betCardDrop}`}
+                      className={`relative flex items-center justify-center h-22 w-14 sm:h-25 sm:w-16 ${styles.betCardDrop}`}
                     >
                       {Array.from({ length: lastPlay.cardCount }).map((_, index) => {
                         const rot = (index - (lastPlay.cardCount - 1) / 2) * 7
-                        const offsetX = (index - (lastPlay.cardCount - 1) / 2) * 8
+                        const offsetX = (index - (lastPlay.cardCount - 1) / 2) * 24
                         return (
                           <div
                             key={index}
@@ -363,7 +364,7 @@ export function LiarBarTable({
                           >
                             <LiarBarCard
                               faceDown
-                              size="sm"
+                              size="md"
                               className={styles.betCardDrop}
                               style={{ animationDelay: `${index * 60}ms` }}
                             />
@@ -372,7 +373,7 @@ export function LiarBarTable({
                       })}
                     </div>
                   ) : (
-                    <div className="flex h-16 w-12 sm:h-20 sm:w-14 items-center justify-center rounded-lg border border-dashed border-white/20 bg-black/20 text-center p-1">
+                    <div className="flex h-22 w-14 sm:h-25 sm:w-16 items-center justify-center rounded-lg border border-dashed border-white/20 bg-black/20 text-center p-1">
                       <span className="text-[10px] text-white/40 font-medium">
                         Chưa có bài
                       </span>
@@ -383,7 +384,7 @@ export function LiarBarTable({
             </div>
 
             {/* Turn Message Pill & Last Play Notification */}
-            <div className="mt-2 flex flex-col items-center gap-1">
+            <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
               {lastPlay && (
                 <div
                   key={`play-note-${lastPlayKey}`}
@@ -393,10 +394,10 @@ export function LiarBarTable({
                 </div>
               )}
 
-              <div className="rounded-full bg-black/60 px-3.5 py-1 text-center text-xs backdrop-blur-md border border-white/10 shadow-md">
+              <div className="px-2 py-1 text-center text-sm leading-6">
                 {isMyTurn ? (
                   <span className="font-bold text-amber-300">
-                    ⭐ Lượt của bạn: Hãy cược bài hoặc Thách đấu!
+                    Lượt của bạn. Cược bài hoặc thách đấu.
                   </span>
                 ) : (
                   <span className="text-white/80">
@@ -411,13 +412,13 @@ export function LiarBarTable({
 
       {/* BOTTOM AREA: "Cầm bài lên tay" - Handheld Fan of Cards */}
       {ownPlayer?.alive && phase === "playing" && (
-        <div className="relative z-10 mt-1 flex flex-col items-center">
+        <div className={`${styles.handArea} relative z-10`}>
           {/* Viewer Player Pill Badge */}
           <div
-            className={`flex items-center gap-2.5 rounded-full px-4 py-1 border backdrop-blur-md shadow-md mb-2 transition-all ${
+            className={`${styles.handSummary} flex flex-wrap items-center gap-2.5 transition-colors ${
               isViewerLoser
                 ? "bg-red-950/80 border-red-500 text-white ring-2 ring-red-500 animate-pulse"
-                : "bg-black/70 border-white/15"
+                : "text-white"
             }`}
           >
             <div
@@ -447,7 +448,7 @@ export function LiarBarTable({
           </div>
 
           {/* Handheld Fan of Cards ("Cầm lên tay") */}
-          <div className="relative flex items-center justify-center -space-x-4 sm:-space-x-5 px-4 pt-6 pb-2 overflow-visible">
+          <div className={`${styles.viewerHand} relative flex items-center justify-center -space-x-3 sm:-space-x-4 px-4 pt-7 pb-4 overflow-visible`}>
             {hand.map((rank: Rank, index) => {
               const isSelected = selected.includes(index)
               const fanStyle = getFanTransform(index, isSelected)
@@ -471,12 +472,12 @@ export function LiarBarTable({
           </div>
 
           {/* Action Control Buttons */}
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <div className={`${styles.handActions} flex flex-col justify-center gap-3`}>
             <Button
               size="sm"
               disabled={!myTurn || busy || selected.length < 1}
               onClick={onPlay}
-              className={`font-bold h-9 px-4 rounded-xl ${styles.actionButton} ${
+              className={`font-semibold min-h-11 px-5 rounded-xl ${styles.actionButton} ${
                 myTurn && selected.length >= 1
                   ? "bg-amber-400 hover:bg-amber-500 text-black shadow-lg ring-2 ring-amber-300/60"
                   : ""
@@ -492,7 +493,7 @@ export function LiarBarTable({
               variant="outline"
               disabled={!myTurn || busy || !lastPlay}
               onClick={onChallenge}
-              className={`font-bold h-9 px-4 rounded-xl ${styles.actionButton} ${
+              className={`font-semibold min-h-11 px-5 rounded-xl ${styles.actionButton} ${
                 myTurn && lastPlay
                   ? "border-red-500 text-red-400 hover:bg-red-500/20 hover:text-red-300 ring-1 ring-red-500/50 bg-red-950/40"
                   : "border-white/20 text-white/50"
@@ -506,7 +507,7 @@ export function LiarBarTable({
 
       {/* If Eliminated */}
       {!ownPlayer?.alive && ownPlayer && (
-        <div className="relative z-10 mt-2 rounded-xl border border-destructive/40 bg-destructive/15 p-2.5 text-center text-xs text-destructive font-semibold">
+        <div className={`${styles.eliminatedNotice} relative z-10 rounded-xl border border-destructive/40 bg-destructive/15 p-3 text-center text-sm text-red-300 font-semibold`}>
           💀 Bạn đã bị loại! Đang tiếp tục theo dõi diễn biến ván đấu.
         </div>
       )}

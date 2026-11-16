@@ -5,6 +5,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import type { PenaltyMode } from "./types"
+import styles from "./liar-bar.module.css"
 
 interface LiarBarLobbyViewProps {
   code: string
@@ -63,14 +64,14 @@ export function LiarBarLobbyView({
   })
 
   return (
-    <section className="space-y-6 rounded-2xl border border-amber-950/20 bg-card p-5 sm:p-7 shadow-lg">
+    <section className={`${styles.lobbyLayout} rounded-2xl border border-border bg-card p-5 sm:p-7`}>
       {/* Header & Room Code Share */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+      <div className={`${styles.lobbyHeader} flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5`}>
         <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-500">
-            Sảnh chờ sòng bạc
+          <span className="text-sm font-medium text-muted-foreground">
+            Sảnh chờ
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Bàn chơi Liar Bar
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
@@ -98,15 +99,15 @@ export function LiarBarLobbyView({
       </div>
 
       {/* 4 Player Seats Grid */}
-      <div>
-        <div className="mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className={styles.lobbyPlayers}>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <UsersIcon className="size-4" /> Danh sách người chơi ({members.length}/4)
           </span>
           <span>{allReady ? "Đủ điều kiện bắt đầu!" : "Chờ sẵn sàng..."}</span>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           {seats.map((member, index) => {
             if (member) {
               const isYou = member.id === viewerId
@@ -190,20 +191,18 @@ export function LiarBarLobbyView({
 
       {/* Host Settings: Mode Selection */}
       {isHost ? (
-        <div className="rounded-xl border border-border/80 bg-muted/20 p-4">
-          <div className="flex items-center justify-between mb-2">
-            <label
-              htmlFor="room-mode"
-              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-            >
-              Chế độ phạt (Chỉ Chủ phòng có quyền đổi):
-            </label>
+        <div className={`${styles.lobbySettings} rounded-xl bg-muted/30 p-4 sm:p-5`}>
+          <div className="mb-4 flex flex-col items-start gap-1.5">
+            <h2 className="text-sm font-semibold text-foreground">
+              Chế độ phạt
+            </h2>
+            <p className="text-xs text-muted-foreground">Chủ phòng chọn chế độ cho cả bàn.</p>
             <span className="text-[11px] text-muted-foreground">
               Đổi chế độ sẽ đặt lại trạng thái sẵn sàng
             </span>
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-3">
             <button
               type="button"
               disabled={!attached || busy || recovering}
@@ -244,7 +243,7 @@ export function LiarBarLobbyView({
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-xs text-muted-foreground flex items-center justify-between">
+        <div className={`${styles.lobbySettings} rounded-xl bg-muted/30 px-4 py-5 text-sm text-muted-foreground flex flex-wrap items-center justify-between gap-3 self-start`}>
           <span>Chế độ trận đấu:</span>
           <span className="font-semibold text-foreground">
             {penaltyMode === "roulette" ? "Cò quay Roulette" : "Ba Mạng Sống"}
@@ -253,13 +252,13 @@ export function LiarBarLobbyView({
       )}
 
       {/* Action Buttons: Ready & Start */}
-      <div className="flex flex-wrap items-center gap-3 pt-2">
+      <div className={`${styles.lobbyActions} flex flex-wrap items-center gap-3 border-t border-border pt-5`}>
         <Button
           size="lg"
           variant={viewer?.ready ? "outline" : "default"}
           disabled={!attached || busy || recovering}
           onClick={() => onReady(!viewer?.ready)}
-          className={`min-w-[140px] font-bold ${
+          className={`min-w-[140px] grow sm:grow-0 font-bold ${
             !viewer?.ready ? "bg-amber-500 hover:bg-amber-600 text-black" : ""
           }`}
         >

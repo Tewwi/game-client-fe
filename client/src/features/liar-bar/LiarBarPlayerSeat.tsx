@@ -52,12 +52,12 @@ export function LiarBarPlayerSeat({
 
   return (
     <div
-      className={`relative flex flex-col items-center justify-between rounded-2xl border p-2.5 sm:p-3 transition-all duration-300 ${
+      className={`${styles.playerSeat} relative flex min-w-0 flex-col items-center justify-between rounded-xl border p-3 transition-colors duration-300 ${
         isLoser
-          ? `border-red-500 bg-red-950/50 ring-4 ring-red-500/80 shadow-[0_0_30px_rgba(239,68,68,0.7)] ${styles.damageShake}`
+          ? `border-red-500 bg-red-950/50 ring-1 ring-red-500/80 shadow-[0_0_30px_rgba(239,68,68,0.7)] ${styles.damageShake}`
           : isTurn && player.alive
             ? "border-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.3)] ring-1 ring-amber-400/50"
-            : "border-white/10 bg-black/40 backdrop-blur-md"
+            : "border-white/10 bg-black/15"
       } ${!player.alive ? "opacity-60 saturate-50" : ""} ${className}`}
     >
       {/* Floating Damage / Blood Loss Indicator */}
@@ -70,7 +70,7 @@ export function LiarBarPlayerSeat({
       )}
 
       {/* Player Pill (Avatar + Name + Status) */}
-      <div className="flex w-full items-center justify-between gap-2">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="relative shrink-0">
             <div
@@ -129,11 +129,11 @@ export function LiarBarPlayerSeat({
         {/* Turn indicator badge or card count */}
         {isLoser ? (
           <span className="shrink-0 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse shadow-sm">
-            MẤT MÁU
+            Chịu phạt
           </span>
         ) : isTurn && player.alive ? (
           <span className="shrink-0 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black animate-pulse shadow-sm">
-            LƯỢT ĐÁNH
+            Đang đánh
           </span>
         ) : (
           <span className="shrink-0 font-mono text-[11px] font-semibold text-amber-200/80">
@@ -143,7 +143,7 @@ export function LiarBarPlayerSeat({
       </div>
 
       {/* Opponent's Hand Fan of Face-Down Cards (Held in hand) */}
-      <div className="my-1.5 flex h-14 w-full items-center justify-center overflow-visible">
+      <div className={`${styles.opponentHand} my-1.5 flex h-14 w-full items-center justify-center overflow-visible`}>
         {player.alive ? (
           <div className="flex items-center justify-center -space-x-3 sm:-space-x-4 overflow-visible py-1">
             {Array.from({ length: displayCount }).map((_, i) => {
