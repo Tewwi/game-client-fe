@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRightIcon, DicesIcon, Music2Icon } from "lucide-react"
+import { ArrowRightIcon, DicesIcon, Music2Icon, ShipIcon } from "lucide-react"
 import type { Game } from "@/games/registry"
 
 export function GameCard({ game }: { game: Game }) {
@@ -8,13 +8,28 @@ export function GameCard({ game }: { game: Game }) {
       <div className="cabinet-art" aria-hidden="true">
         {game.icon === "cards" ? (
           <div className="cabinet-deck"><span>Q<span>♠</span></span><span>K<span>♣</span></span><span>A<span>♥</span></span></div>
+        ) : game.icon === "ship" ? (
+          <div className="cabinet-fleet">
+            <span className="cabinet-radar-ring" />
+            <span className="cabinet-radar-cross" />
+            <span className="cabinet-ship-icon"><ShipIcon /></span>
+          </div>
         ) : (
           <div className="cabinet-player"><span className="cabinet-speaker" /><span className="cabinet-record"><Music2Icon /></span><span className="cabinet-speaker" /><span className="cabinet-player-controls"><i /><i /><i /></span></div>
         )}
-        <span className="cabinet-art-caption">{game.icon === "cards" ? "Liar Bar" : "Song Guess"}</span>
+        <span className="cabinet-art-caption">{game.icon === "cards" ? "Liar Bar" : game.icon === "ship" ? "Battleship" : "Song Guess"}</span>
       </div>
       <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-3">
-        <span className="badge-pill">{game.icon === "cards" ? <DicesIcon className="size-3.5 text-primary" /> : <Music2Icon className="size-3.5 text-primary" />}{game.badge}</span>
+        <span className="badge-pill">
+          {game.icon === "cards" ? (
+            <DicesIcon className="size-3.5 text-primary" />
+          ) : game.icon === "ship" ? (
+            <ShipIcon className="size-3.5 text-primary" />
+          ) : (
+            <Music2Icon className="size-3.5 text-primary" />
+          )}
+          {game.badge}
+        </span>
         <span className="label-mono pt-1">{game.tag}</span>
       </div>
       <div className="px-6 pb-5">

@@ -83,6 +83,7 @@
 }
 
 .game-cabinet--cards { --cabinet-color: #f4a9d0; }
+.game-cabinet--ship { --cabinet-color: #0284c7; }
 .game-cabinet:hover { border-color: var(--cabinet-color); }
 .game-cabinet h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.035em; }
 .game-cabinet .badge-pill { background: transparent; border-color: var(--border); }
@@ -125,11 +126,18 @@
 .cabinet-deck > span:nth-child(1) { left: 0; transform: rotate(-19deg); background: #ffe29a; }
 .cabinet-deck > span:nth-child(2) { left: 54px; top: 4px; transform: rotate(-3deg); }
 .cabinet-deck > span:nth-child(3) { right: 0; transform: rotate(16deg); color: #bd375d; }
+.game-cabinet--ship .cabinet-art { background-image: radial-gradient(#ffffff25 1px, transparent 1px); background-size: 14px 14px; }
+.cabinet-fleet { position: relative; display: grid; place-items: center; width: 140px; height: 140px; }
+.cabinet-radar-ring { position: absolute; inset: 0; border: 3px solid rgba(255, 255, 255, 0.4); border-radius: 50%; box-shadow: 0 0 20px rgba(14, 165, 233, 0.4); }
+.cabinet-radar-cross { position: absolute; inset: 15px; border: 1px dashed rgba(255, 255, 255, 0.3); border-radius: 50%; }
+.cabinet-ship-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 20px; background: #0c4a6e; color: #38bdf8; border: 2px solid #38bdf8; box-shadow: 0 6px 0 #082f49; }
+.cabinet-ship-icon svg { width: 36px; height: 36px; }
 .cabinet-stats { border-block: 1px solid var(--border); padding: 10px 0; }
 .cabinet-stats .stat-chip { padding: 2px 5px; }
 .cabinet-stats .stat-chip + .stat-chip { border-left: 1px solid var(--border); }
 .cabinet-play { padding: 10px 14px; border-radius: 10px; color: #101a35; background: var(--cabinet-color); box-shadow: 0 3px 0 var(--console-shadow); }
 .game-cabinet--music .cabinet-play { color: #fff; }
+.game-cabinet--ship .cabinet-play { color: #fff; }
 .hub-rooms { margin-top: 36px; }
 
 .entry-header { padding: 8px 0 24px; }

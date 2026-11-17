@@ -20,7 +20,7 @@ export function HomeClient() {
             <span className="hub-emblem-dice"><DicesIcon /></span>
           </div>
         </section>
-        <section id="games" aria-label="Chọn game" className="hub-games grid scroll-mt-20 gap-5 md:grid-cols-2">
+        <section id="games" aria-label="Chọn game" className="hub-games grid scroll-mt-20 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {games.map((game) => <GameCard key={game.id} game={game} />)}
         </section>
         <div id="rooms" className="hub-rooms scroll-mt-20"><SongGuessRoomsList /></div>

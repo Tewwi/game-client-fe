@@ -1,0 +1,241 @@
+import type {
+  BoardShip,
+  PlacedShip,
+  ShipDefinition,
+  ShipDirection,
+  ShipPlacement,
+  ShotRecord,
+} from "./types"
+
+export const GRID_SIZE = 10
+
+export const STANDARD_SHIPS: ShipDefinition[] = [
+  {
+    id: "carrier",
+    name: "Hàng không mẫu hạm",
+    length: 5,
+    asset: "/ships/ShipBattleshipHull.png",
+  },
+  {
+    id: "battleship",
+    name: "Thiết giáp hạm",
+    length: 4,
+    asset: "/ships/ShipBattleshipHull.png",
+  },
+  {
+    id: "cruiser",
+    name: "Tuần dương hạm",
+    length: 3,
+    asset: "/ships/ShipDestroyerHull.png",
+  },
+  {
+    id: "submarine",
+    name: "Tàu ngầm",
+    length: 3,
+    asset: "/ships/ShipSubMarineHull.png",
+  },
+  {
+    id: "destroyer",
+    name: "Tàu khu trục tuần tra",
+    length: 2,
+    asset: "/ships/ShipPatrolHull.png",
+  },
+]
+
+export function toCell(x: number, y: number): number {
+  return y * GRID_SIZE + x
+}
+
+export function toCoords(cell: number): { x: number; y: number } {
+  return {
+    x: cell % GRID_SIZE,
+    y: Math.floor(cell / GRID_SIZE),
+  }
+}
+
+export function getShipCells(
+  placement: ShipPlacement,
+  length: number
+): number[] | null {
+  const { x, y, direction } = placement
+  if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) return null
+
+  if (direction === "horizontal") {
+    if (x + length > GRID_SIZE) return null
+    const cells: number[] = []
+    for (let i = 0; i < length; i++) {
+      cells.push(toCell(x + i, y))
+    }
+    return cells
+  } else {
+    if (y + length > GRID_SIZE) return null
+    const cells: number[] = []
+    for (let i = 0; i < length; i++) {
+      cells.push(toCell(x, y + i))
+    }
+    return cells
+  }
+}
+
+export function validateFleet(ships: ShipPlacement[]): {
+  valid: boolean
+  error?: string
+} {
+  if (!Array.isArray(ships) || ships.length !== STANDARD_SHIPS.length) {
+    return {
+      valid: false,
+      error: `Hạm đội phải có đúng ${STANDARD_SHIPS.length} tàu chiến`,
+    }
+  }
+
+  const occupied = new Set<number>()
+
+  for (let i = 0; i < STANDARD_SHIPS.length; i++) {
+    const ship = ships[i]
+    const def = STANDARD_SHIPS[i]
+    if (!ship) {
+      return { valid: false, error: `Thiếu cấu hình cho ${def.name}` }
+    }
+
+    const cells = getShipCells(ship, def.length)
+    if (!cells) {
+      return {
+        valid: false,
+        error: `${def.name} (dài ${def.length}) nằm vượt ra ngoài bàn cờ 10x10`,
+      }
+    }
+
+    for (const cell of cells) {
+      if (occupied.has(cell)) {
+        return {
+          valid: false,
+          error: `${def.name} bị đè lên một vị trí tàu khác`,
+        }
+      }
+      occupied.add(cell)
+    }
+  }
+
+  return { valid: true }
+}
+
+export function generateRandomFleet(): ShipPlacement[] {
+  const result: ShipPlacement[] = []
+  const occupied = new Set<number>()
+
+  for (const shipDef of STANDARD_SHIPS) {
+    let placed = false
+    let attempts = 0
+
+    while (!placed && attempts < 1000) {
+      attempts++
+      const direction: ShipDirection =
+        Math.random() > 0.5 ? "horizontal" : "vertical"
+      const maxX =
+        direction === "horizontal"
+          ? GRID_SIZE - shipDef.length
+          : GRID_SIZE - 1
+      const maxY =
+        direction === "vertical"
+          ? GRID_SIZE - shipDef.length
+          : GRID_SIZE - 1
+
+      const x = Math.floor(Math.random() * (maxX + 1))
+      const y = Math.floor(Math.random() * (maxY + 1))
+
+      const cells = getShipCells({ x, y, direction }, shipDef.length)
+      if (!cells) continue
+
+      const hasOverlap = cells.some((c) => occupied.has(c))
+      if (!hasOverlap) {
+        cells.forEach((c) => occupied.add(c))
+        result.push({ x, y, direction })
+        placed = true
+      }
+    }
+
+    if (!placed) {
+      // Fallback: restart if collision loop got trapped
+      return generateRandomFleet()
+    }
+  }
+
+  return result
+}
+
+export function buildPlacedShips(placements: ShipPlacement[]): PlacedShip[] {
+  return placements.map((p, idx) => {
+    const def = STANDARD_SHIPS[idx]
+    const cells = getShipCells(p, def.length) ?? []
+    return {
+      ...p,
+      id: def.id,
+      name: def.name,
+      length: def.length,
+      cells,
+      asset: def.asset,
+    }
+  })
+}
+
+export type CellDisplayStatus =
+  | "empty"
+  | "ship"
+  | "miss"
+  | "hit"
+  | "sunk"
+
+export function getGridStatusMap({
+  ships = [],
+  shots = [],
+  isEnemyGrid = false,
+}: {
+  ships?: BoardShip[]
+  shots?: ShotRecord[]
+  isEnemyGrid?: boolean
+}): Map<number, CellDisplayStatus> {
+  const map = new Map<number, CellDisplayStatus>()
+
+  // Mark sunken ships
+  const sunkCells = new Set<number>()
+  for (const ship of ships) {
+    const isSunk =
+      ship.cells.length > 0 &&
+      ship.cells.every((c) => ship.hits && ship.hits.includes(c))
+    if (isSunk) {
+      ship.cells.forEach((c) => sunkCells.add(c))
+    }
+  }
+
+  // Mark friendly ships or revealed ships
+  if (!isEnemyGrid) {
+    for (const ship of ships) {
+      for (const cell of ship.cells) {
+        map.set(cell, "ship")
+      }
+    }
+  }
+
+  // Mark shots
+  for (const shot of shots) {
+    if (shot.hit) {
+      if (sunkCells.has(shot.cell)) {
+        map.set(shot.cell, "sunk")
+      } else {
+        map.set(shot.cell, "hit")
+      }
+    } else {
+      map.set(shot.cell, "miss")
+    }
+  }
+
+  // Also ensure any sunken cells get "sunk" mark
+  for (const cell of sunkCells) {
+    map.set(cell, "sunk")
+  }
+
+  return map
+}
+
+export const COLUMN_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
+export const ROW_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]

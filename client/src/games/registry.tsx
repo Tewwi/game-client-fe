@@ -1,6 +1,7 @@
 import type { ComponentType } from "react"
 import { SongGuessApp } from "@/features/song-guess/SongGuessApp"
 import { LiarBarApp } from "@/features/liar-bar/LiarBarApp"
+import { BattleshipApp } from "@/features/battleship/BattleshipApp"
 
 export type GameStat = { value: string; label: string }
 export type Game = {
@@ -43,6 +44,20 @@ export const games: Game[] = [{
   icon: "cards",
   accent: "from-primary to-primary/60",
   component: LiarBarApp,
+}, {
+  id: "battleship",
+  name: "Hải chiến (Battleship)",
+  description: "Bày binh bố trận hạm đội 5 tàu, thăm dò tọa độ radar và bắn chìm hạm đội đối phương.",
+  badge: "Multiplayer 1v1",
+  tag: "Chiến thuật & Tọa độ",
+  stats: [
+    { value: "2", label: "Người chơi" },
+    { value: "10x10", label: "Tọa độ" },
+    { value: "5", label: "Chiến hạm" },
+  ],
+  icon: "ship",
+  accent: "from-cyan-500 to-blue-600",
+  component: BattleshipApp,
 }]
 
 export function getGame(id: string): Game | undefined {
