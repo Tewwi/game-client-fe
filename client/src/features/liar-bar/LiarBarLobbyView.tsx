@@ -14,7 +14,7 @@ interface LiarBarLobbyViewProps {
   members: Array<{
     id: string
     name: string
-    seat: number
+    seat: number | null
     ready: boolean
     online: boolean
     member: boolean
@@ -43,7 +43,9 @@ export function LiarBarLobbyView({
 }: LiarBarLobbyViewProps) {
   const isHost = Boolean(viewerId && hostId === viewerId)
   const viewer = members.find((m) => m.id === viewerId)
-  const allReady = members.length >= 2 && members.every((m) => m.ready)
+  const players = members.filter((m) => m.seat !== null)
+  const spectators = members.filter((m) => m.seat === null)
+  const allReady = players.length >= 2 && players.every((m) => m.ready)
   const [copied, setCopied] = useState(false)
 
   const copyCode = async () => {
@@ -102,7 +104,7 @@ export function LiarBarLobbyView({
       <div className={styles.lobbyPlayers}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <UsersIcon className="size-4" /> Danh sách người chơi ({members.length}/4)
+            <UsersIcon className="size-4" /> Danh sách người chơi ({players.length}/4)
           </span>
           <span>{allReady ? "Đủ điều kiện bắt đầu!" : "Chờ sẵn sàng..."}</span>
         </div>
@@ -189,6 +191,12 @@ export function LiarBarLobbyView({
         </div>
       </div>
 
+      {spectators.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Khán giả ({spectators.length}): {spectators.map((person) => person.name).join(", ")}
+        </p>
+      )}
+
       {/* Host Settings: Mode Selection */}
       {isHost ? (
         <div className={`${styles.lobbySettings} rounded-xl bg-muted/30 p-4 sm:p-5`}>
@@ -253,17 +261,17 @@ export function LiarBarLobbyView({
 
       {/* Action Buttons: Ready & Start */}
       <div className={`${styles.lobbyActions} flex flex-wrap items-center gap-3 border-t border-border pt-5`}>
-        <Button
+        {viewer && viewer.seat !== null && <Button
           size="lg"
           variant={viewer?.ready ? "outline" : "default"}
-          disabled={!attached || busy || recovering}
+          disabled={!attached || busy || recovering || !viewer}
           onClick={() => onReady(!viewer?.ready)}
           className={`min-w-[140px] grow sm:grow-0 font-bold ${
             !viewer?.ready ? "bg-amber-500 hover:bg-amber-600 text-black" : ""
           }`}
         >
           {viewer?.ready ? "Hủy sẵn sàng" : "Sẵn sàng ngay"}
-        </Button>
+        </Button>}
 
         {isHost && (
           <Button
@@ -272,7 +280,7 @@ export function LiarBarLobbyView({
               !attached ||
               busy ||
               recovering ||
-              members.length < 2 ||
+              players.length < 2 ||
               !allReady
             }
             onClick={onStart}
@@ -282,9 +290,9 @@ export function LiarBarLobbyView({
           </Button>
         )}
 
-        {isHost && (!allReady || members.length < 2) && (
+        {isHost && (!allReady || players.length < 2) && (
           <span className="text-xs text-muted-foreground">
-            {members.length < 2
+            {players.length < 2
               ? "Cần ít nhất 2 người chơi để bắt đầu."
               : "Đang chờ tất cả thành viên bấm Sẵn sàng."}
           </span>

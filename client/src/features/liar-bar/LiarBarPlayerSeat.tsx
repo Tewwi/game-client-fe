@@ -18,7 +18,7 @@ interface LiarBarPlayerSeatProps {
   member?: {
     id: string
     name: string
-    seat: number
+    seat: number | null
     ready: boolean
     online: boolean
     member: boolean

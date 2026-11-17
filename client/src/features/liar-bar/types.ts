@@ -26,7 +26,7 @@ export type LiarBarSnapshot = {
   members: Array<{
     id: string
     name: string
-    seat: number
+    seat: number | null
     ready: boolean
     online: boolean
     member: boolean

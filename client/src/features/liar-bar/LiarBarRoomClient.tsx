@@ -164,7 +164,7 @@ export function LiarBarRoomClient({ code }: { code: string }) {
               Tham gia phòng {code}
             </h1>
             <p className="text-xs text-muted-foreground">
-              Nhập tên hiển thị để nhận ghế ngồi tại bàn chơi.
+              Nhập tên để vào phòng. Nếu trận đã bắt đầu hoặc đủ ghế, bạn vẫn có thể xem và chat.
             </p>
           </div>
 
@@ -202,7 +202,7 @@ export function LiarBarRoomClient({ code }: { code: string }) {
               disabled={!connected || busy || !name.trim()}
               onClick={() => void join()}
             >
-              {busy ? "Đang tham gia…" : "Nhận ghế & Vào phòng"}
+              {busy ? "Đang tham gia…" : "Vào phòng"}
             </Button>
           </div>
         </div>
@@ -245,6 +245,12 @@ export function LiarBarRoomClient({ code }: { code: string }) {
               {systemStatus === "database-unavailable"
                 ? "Dịch vụ dữ liệu tạm gián đoạn."
                 : "Phòng đang khôi phục. Vui lòng chờ người chơi kết nối lại."}
+            </p>
+          )}
+
+          {viewer?.seat === null && (
+            <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-600 dark:text-amber-300">
+              Bạn đang xem với vai trò khán giả. Bạn có thể theo dõi ván và trò chuyện tại bàn.
             </p>
           )}
 
