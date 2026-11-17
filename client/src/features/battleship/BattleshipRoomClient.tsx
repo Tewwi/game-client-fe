@@ -61,9 +61,13 @@ export function BattleshipRoomClient({ code }: { code: string }) {
     snapshot?.phase === "playing" && snapshot.turnDeadline
       ? Date.parse(snapshot.turnDeadline) + clockOffsetMs
       : null
+  const classicFleetSetup =
+    snapshot?.mode === "classic" &&
+    snapshot.phase === "lobby" &&
+    snapshot.members.filter((member) => member.seat !== null).length === 2
   const phaseLabel =
     snapshot?.phase === "lobby"
-      ? "Chờ người chơi"
+      ? classicFleetSetup ? "Xếp hạm đội" : "Chờ người chơi"
       : snapshot?.phase === "preparing"
         ? "Xếp hạm đội"
         : snapshot?.phase === "paused"
@@ -262,7 +266,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
                 onLeave={() => void leave()}
               />
             )}
-            {snapshot.phase === "lobby" && (
+            {snapshot.phase === "lobby" && !classicFleetSetup && (
               <BattleshipLobbyView
                 code={snapshot.code}
                 isHost={snapshot.hostId === myId}
@@ -274,7 +278,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
                 busy={disabled}
               />
             )}
-            {snapshot.phase === "preparing" &&
+            {(snapshot.phase === "preparing" || classicFleetSetup) &&
               (isSpectator ? (
                 <section className={styles.lobby}>
                   <AnchorIcon className="size-8" />

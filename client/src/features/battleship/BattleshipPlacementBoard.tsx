@@ -262,7 +262,7 @@ export function BattleshipPlacementBoard({
               ? "Đã sẵn sàng"
               : submitting
                 ? "Đang lưu đội hình…"
-                : "Lưu đội hình & sẵn sàng"}
+                : "Bắt đầu trận đấu"}
           </Button>
           <p className={styles.hint} role="status">
             {isReady
