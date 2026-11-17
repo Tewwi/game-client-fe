@@ -19,6 +19,7 @@ import type { BoardShip, ShipDirection, ShipPlacement } from "./types"
 import styles from "./battleship.module.css"
 
 interface BattleshipPlacementBoardProps {
+  shipCount: number
   initialShips: BoardShip[]
   onConfirmFleet: (ships: ShipPlacement[]) => Promise<boolean>
   isReady: boolean
@@ -26,13 +27,15 @@ interface BattleshipPlacementBoardProps {
 }
 
 export function BattleshipPlacementBoard({
+  shipCount,
   initialShips,
   onConfirmFleet,
   isReady,
   busy,
 }: BattleshipPlacementBoardProps) {
+  const fleet = STANDARD_SHIPS.slice(0, shipCount)
   const [placements, setPlacements] = useState<(ShipPlacement | null)[]>(
-    () => restoreFleet(initialShips) ?? STANDARD_SHIPS.map(() => null)
+    () => restoreFleet(initialShips, shipCount) ?? fleet.map(() => null)
   )
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [direction, setDirection] = useState<ShipDirection>("horizontal")
@@ -117,7 +120,7 @@ export function BattleshipPlacementBoard({
       )
     )
       return
-    const validation = validateFleet(placements)
+    const validation = validateFleet(placements, shipCount)
     if (!validation.valid) {
       toast.error(validation.error)
       return
@@ -166,7 +169,9 @@ export function BattleshipPlacementBoard({
               : "Chọn một tàu, chọn hướng rồi chạm vào ô đầu tàu."}
           </p>
         </div>
-        <span className={styles.pill}>{placedCount}/5 tàu đã đặt</span>
+        <span className={styles.pill}>
+          {placedCount}/{shipCount} tàu đã đặt
+        </span>
       </div>
       <div className={styles.placementLayout}>
         <div className={styles.radarCard}>
@@ -197,7 +202,7 @@ export function BattleshipPlacementBoard({
               size="sm"
               disabled={locked}
               onClick={() => {
-                setPlacements(generateRandomFleet())
+                setPlacements(generateRandomFleet(shipCount))
                 setHover(null)
               }}
             >
@@ -209,7 +214,7 @@ export function BattleshipPlacementBoard({
               size="sm"
               disabled={locked}
               onClick={() => {
-                setPlacements(STANDARD_SHIPS.map(() => null))
+                setPlacements(fleet.map(() => null))
                 setSelectedIndex(0)
                 setHover(null)
               }}
@@ -219,7 +224,7 @@ export function BattleshipPlacementBoard({
             </Button>
           </div>
           <div className={styles.fleetList}>
-            {STANDARD_SHIPS.map((ship, index) => {
+            {fleet.map((ship, index) => {
               const placement = placements[index]
               return (
                 <button
@@ -255,7 +260,7 @@ export function BattleshipPlacementBoard({
           </Button>
           <Button
             className={styles.primaryButton}
-            disabled={locked || placedCount !== 5}
+            disabled={locked || placedCount !== shipCount}
             onClick={() => void confirm()}
           >
             {isReady
@@ -267,8 +272,8 @@ export function BattleshipPlacementBoard({
           <p className={styles.hint} role="status">
             {isReady
               ? "Trận đấu tự bắt đầu khi cả hai sẵn sàng."
-              : placedCount < 5
-                ? `Đặt thêm ${5 - placedCount} tàu để sẵn sàng.`
+              : placedCount < shipCount
+                ? `Đặt thêm ${shipCount - placedCount} tàu để sẵn sàng.`
                 : "Bạn vẫn có thể chọn lại từng tàu để đổi vị trí trước khi sẵn sàng."}
           </p>
         </div>

@@ -86,20 +86,29 @@ export function getShipCells(
   }
 }
 
-export function validateFleet(ships: ShipPlacement[]): {
+export function validateFleet(
+  ships: ShipPlacement[],
+  shipCount = 5
+): {
   valid: boolean
   error?: string
 } {
-  if (!Array.isArray(ships) || ships.length !== STANDARD_SHIPS.length) {
+  if (
+    !Number.isInteger(shipCount) ||
+    shipCount < 2 ||
+    shipCount > 5 ||
+    !Array.isArray(ships) ||
+    ships.length !== shipCount
+  ) {
     return {
       valid: false,
-      error: `Hạm đội phải có đúng ${STANDARD_SHIPS.length} tàu chiến`,
+      error: `Hạm đội phải có đúng ${shipCount} tàu chiến`,
     }
   }
 
   const occupied = new Set<number>()
 
-  for (let i = 0; i < STANDARD_SHIPS.length; i++) {
+  for (let i = 0; i < shipCount; i++) {
     const ship = ships[i]
     const def = STANDARD_SHIPS[i]
     if (!ship) {
@@ -128,11 +137,13 @@ export function validateFleet(ships: ShipPlacement[]): {
   return { valid: true }
 }
 
-export function generateRandomFleet(): ShipPlacement[] {
+export function generateRandomFleet(shipCount = 5): ShipPlacement[] {
+  if (!Number.isInteger(shipCount) || shipCount < 2 || shipCount > 5)
+    throw new Error("INVALID_FLEET")
   const result: ShipPlacement[] = []
   const occupied = new Set<number>()
 
-  for (const shipDef of STANDARD_SHIPS) {
+  for (const shipDef of STANDARD_SHIPS.slice(0, shipCount)) {
     let placed = false
     let attempts = 0
 
@@ -161,7 +172,7 @@ export function generateRandomFleet(): ShipPlacement[] {
 
     if (!placed) {
       // Fallback: restart if collision loop got trapped
-      return generateRandomFleet()
+      return generateRandomFleet(shipCount)
     }
   }
 
@@ -266,11 +277,20 @@ export function getBoardShipSprites(
 }
 
 /** Recover the private fleet supplied by the server, including on reconnect. */
-export function restoreFleet(ships: BoardShip[]): ShipPlacement[] | null {
-  if (ships.length !== STANDARD_SHIPS.length) return null
+export function restoreFleet(
+  ships: BoardShip[],
+  shipCount = 5
+): ShipPlacement[] | null {
+  if (
+    !Number.isInteger(shipCount) ||
+    shipCount < 2 ||
+    shipCount > 5 ||
+    ships.length !== shipCount
+  )
+    return null
   const remaining = [...ships]
   const placements: ShipPlacement[] = []
-  for (const definition of STANDARD_SHIPS) {
+  for (const definition of STANDARD_SHIPS.slice(0, shipCount)) {
     const index = remaining.findIndex(
       (ship) => ship.cells.length === definition.length
     )
@@ -284,5 +304,5 @@ export function restoreFleet(ships: BoardShip[]): ShipPlacement[] | null {
     if (!expected || expected.some((cell, i) => cell !== cells[i])) return null
     placements.push(placement)
   }
-  return validateFleet(placements).valid ? placements : null
+  return validateFleet(placements, shipCount).valid ? placements : null
 }

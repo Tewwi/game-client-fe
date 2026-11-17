@@ -15,6 +15,7 @@ import type { PlayerBoard, RoomMember, ShotRecord } from "./types"
 import styles from "./battleship.module.css"
 
 interface BattleshipBattleBoardProps {
+  shipCount: number
   mySeat: 0 | 1 | null
   turnSeat: 0 | 1 | null
   boards: [PlayerBoard, PlayerBoard]
@@ -28,6 +29,7 @@ interface BattleshipBattleBoardProps {
 }
 
 export function BattleshipBattleBoard({
+  shipCount,
   mySeat,
   turnSeat,
   boards,
@@ -120,7 +122,7 @@ export function BattleshipBattleBoard({
                 : isSpectator
                   ? "Bạn đang theo dõi trận đấu. Vị trí tàu chưa lộ được giữ kín."
                   : isMyTurn
-                    ? "Chọn một ô trên biển đối thủ, sau đó nhấn Khai hỏa."
+                    ? "Chọn ô rồi nhấn Khai hỏa. Bắn trúng được bắn tiếp, bắn trượt sẽ đổi lượt."
                     : "Bạn có thể xem lại các phát bắn trong lúc chờ."}
           </p>
         </div>
@@ -220,8 +222,9 @@ export function BattleshipBattleBoard({
             )}
           />
           <p className={styles.hint}>
-            {friendlyShots.filter((shot) => shot.sunk).length}/5 tàu đã bị đánh
-            chìm{!isSpectator && " · Đối thủ không thấy vị trí tàu chưa lộ."}
+            {friendlyShots.filter((shot) => shot.sunk).length}/{shipCount} tàu
+            đã bị đánh chìm
+            {!isSpectator && " · Đối thủ không thấy vị trí tàu chưa lộ."}
           </p>
         </div>
       </div>

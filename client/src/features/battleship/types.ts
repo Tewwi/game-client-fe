@@ -26,12 +26,7 @@ export type BattleshipAck<T = Record<string, never>> =
   | { ok: false; error: { code: string; message: string } }
 
 export type RoomPhase =
-  | "lobby"
-  | "preparing"
-  | "playing"
-  | "paused"
-  | "finished"
-  | "closed"
+  "lobby" | "preparing" | "playing" | "paused" | "finished" | "closed"
 
 export type MemberRole = "contestant" | "spectator"
 
@@ -80,6 +75,7 @@ export type TournamentState = {
 }
 
 export type RoomSnapshot = {
+  shipCount?: number
   code: string
   phase: RoomPhase
   selfId: string
@@ -107,6 +103,7 @@ export type BattleshipSession = {
 }
 
 export type BattleshipRoomConfig = {
+  shipCount: number
   turnTimeSeconds: number | null
   mode: "classic" | "tournament"
   matchStartMode: "manualReady" | "automatic"

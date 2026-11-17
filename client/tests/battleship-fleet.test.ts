@@ -23,6 +23,24 @@ import type {
 } from "../src/features/battleship/types"
 
 describe("battleship fleet utils", () => {
+  it("generates, validates and restores the configured two to five ships", () => {
+    for (const count of [2, 3, 4, 5]) {
+      const fleet = generateRandomFleet(count)
+      expect(fleet).toHaveLength(count)
+      expect(validateFleet(fleet, count).valid).toBe(true)
+      expect(validateFleet(fleet.slice(1), count).valid).toBe(false)
+      const ships = fleet
+        .map((placement, index) => ({
+          cells: getShipCells(placement, STANDARD_SHIPS[index].length)!,
+          hits: [],
+        }))
+        .reverse()
+      const restored = restoreFleet(ships, count)
+      expect(restored).not.toBeNull()
+      expect(validateFleet(restored!, count).valid).toBe(true)
+      expect(restoreFleet(ships.slice(1), count)).toBeNull()
+    }
+  })
   it("only exposes sunk enemy sprites until the board may be revealed", () => {
     const ships = [
       { cells: [4, 3, 2, 1, 0], hits: [0] },

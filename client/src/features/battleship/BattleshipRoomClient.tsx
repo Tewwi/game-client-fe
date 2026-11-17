@@ -67,7 +67,9 @@ export function BattleshipRoomClient({ code }: { code: string }) {
     snapshot.members.filter((member) => member.seat !== null).length === 2
   const phaseLabel =
     snapshot?.phase === "lobby"
-      ? classicFleetSetup ? "Xếp hạm đội" : "Chờ người chơi"
+      ? classicFleetSetup
+        ? "Xếp hạm đội"
+        : "Chờ người chơi"
       : snapshot?.phase === "preparing"
         ? "Xếp hạm đội"
         : snapshot?.phase === "paused"
@@ -240,6 +242,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
             <h1>{phaseLabel}</h1>
             <p>
               {snapshot.mode === "classic" ? "Đấu 1 với 1" : "Giải đấu"}
+              {` · ${snapshot.shipCount ?? 5} tàu mỗi người`}
               {snapshot.turnTimeSeconds
                 ? ` · ${snapshot.turnTimeSeconds} giây mỗi lượt`
                 : " · Không giới hạn thời gian"}
@@ -298,6 +301,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
                 </section>
               ) : (
                 <BattleshipPlacementBoard
+                  shipCount={snapshot.shipCount ?? 5}
                   initialShips={snapshot.boards[mySeat!].ships}
                   onConfirmFleet={confirmFleet}
                   isReady={Boolean(myMember?.ready)}
@@ -308,6 +312,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
               snapshot.phase
             ) && (
               <BattleshipBattleBoard
+                shipCount={snapshot.shipCount ?? 5}
                 mySeat={mySeat}
                 turnSeat={snapshot.turn}
                 boards={snapshot.boards}

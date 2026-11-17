@@ -28,6 +28,7 @@ export function BattleshipApp() {
   const [role, setRole] = useState<MemberRole>("contestant")
   const [mode, setMode] = useState<"classic" | "tournament">("classic")
   const [turnTime, setTurnTime] = useState(60)
+  const [shipCount, setShipCount] = useState(5)
   const [busy, setBusy] = useState<"create" | "join" | null>(null)
   const busyRef = useRef(false)
   const preview = new Map<number, CellDisplayStatus>([
@@ -66,6 +67,7 @@ export function BattleshipApp() {
         action === "create"
           ? await command.create(name.trim(), {
               mode,
+              shipCount,
               turnTimeSeconds: turnTime,
               matchStartMode: "manualReady",
             })
@@ -98,8 +100,8 @@ export function BattleshipApp() {
               Đọc vị đối thủ. Khai hỏa.
             </p>
             <p className={styles.introCopy}>
-              Một vùng biển 10 × 10, năm con tàu bí mật. Bạn sẽ tìm ra hạm đội
-              đối phương trước khi họ tìm thấy bạn?
+              Một vùng biển 10 × 10, từ 2 đến 5 con tàu bí mật. Bạn sẽ tìm ra
+              hạm đội đối phương trước khi họ tìm thấy bạn?
             </p>
             <div className={styles.previewBoard}>
               <BattleshipGrid
@@ -174,6 +176,21 @@ export function BattleshipApp() {
                     ? "Hai người chơi đối đầu trực tiếp."
                     : "Chủ phòng tập hợp người chơi và bắt đầu giải."}
                 </p>
+                <fieldset disabled={Boolean(busy)}>
+                  <legend>Số tàu mỗi người</legend>
+                  <div className={styles.segmented}>
+                    {[2, 3, 4, 5].map((count) => (
+                      <button
+                        key={count}
+                        type="button"
+                        aria-pressed={shipCount === count}
+                        onClick={() => setShipCount(count)}
+                      >
+                        {count} tàu
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
                 <fieldset disabled={Boolean(busy)}>
                   <legend>Thời gian mỗi lượt</legend>
                   <div className={styles.segmented}>
@@ -286,23 +303,23 @@ export function BattleshipApp() {
           <h2>Ba bước để ra khơi</h2>
           <ol>
             <li>
-              <strong>Xếp 5 tàu</strong>
+              <strong>Xếp từ 2 đến 5 tàu</strong>
               <p>
-                Tàu dài 5, 4, 3, 3 và 2 ô. Đặt ngang hoặc dọc, không chồng lên
-                nhau.
+                Chủ phòng chọn số tàu. Lấy lần lượt từ bộ tàu dài 5, 4, 3, 3 và
+                2 ô. Đặt ngang hoặc dọc, không chồng lên nhau.
               </p>
             </li>
             <li>
-              <strong>Luân phiên khai hỏa</strong>
+              <strong>Bắn trúng được bắn tiếp</strong>
               <p>
-                Chọn một tọa độ chưa bắn trên biển đối thủ. Dấu × là trúng, dấu
-                • là trượt.
+                Chọn tọa độ chưa bắn trên biển đối thủ. Bắn trúng (×) được bắn
+                tiếp, kể cả khi chìm tàu. Bắn trượt (•) sẽ đổi lượt.
               </p>
             </li>
             <li>
               <strong>Đánh chìm hạm đội</strong>
               <p>
-                Bắn trúng mọi ô của một tàu để đánh chìm nó. Hạ đủ 5 tàu để
+                Bắn trúng mọi ô của một tàu để đánh chìm nó. Hạ toàn bộ tàu để
                 chiến thắng.
               </p>
             </li>
