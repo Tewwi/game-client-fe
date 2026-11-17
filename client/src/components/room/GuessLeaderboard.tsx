@@ -26,7 +26,7 @@ export function GuessLeaderboard({ participants, viewerId }: GuessLeaderboardPro
   const showScroll = true
 
   return (
-    <div className={cn("space-y-1", showScroll && "max-h-[160px] overflow-y-auto")}>
+    <div className={cn("leaderboard space-y-1", showScroll && "max-h-[160px] overflow-y-auto")}>
       {visible.map((participant, index) => {
         const isViewer = participant.id === viewerId
         return (

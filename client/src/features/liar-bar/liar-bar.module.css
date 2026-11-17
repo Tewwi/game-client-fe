@@ -6,8 +6,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   padding: 20px 16px;
-  border-radius: 28px;
-  color: #fbf9f4;
+  border-radius: 24px;
+  color: #eaf2ff;
 }
 
 .tableHeader {
@@ -41,9 +41,9 @@
   gap: 12px;
   min-width: 0;
   padding: 20px 12px 12px;
-  border-top: 1px solid rgb(214 173 96 / 25%);
+  border-top: 1px solid rgb(145 177 255 / 30%);
   border-radius: 0 0 16px 16px;
-  background: rgb(0 0 0 / 16%);
+  background: #101e3b;
 }
 
 .handSummary { grid-area: summary; }
@@ -89,7 +89,7 @@
 @media (min-width: 640px) {
   .tableLayout {
     padding: 24px;
-    border-radius: 36px;
+    border-radius: 24px;
   }
 
   .opponentList {
@@ -324,7 +324,7 @@
 }
 
 .targetGlowPulse {
-  animation: targetGlowPulse 2.5s ease-in-out infinite;
+  box-shadow: 0 0 0 3px rgb(255 226 154 / 25%);
 }
 
 .popBadge {
@@ -350,8 +350,9 @@
 }
 
 .feltTable {
-  background: radial-gradient(ellipse at center, #1b2e23 0%, #122018 55%, #0b1410 100%);
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.7), 0 20px 40px -15px rgba(0, 0, 0, 0.8);
+  background: #1a2b50;
+  border-color: #4b6389;
+  box-shadow: 0 6px 0 #08112a;
 }
 
 .cardBackPattern {

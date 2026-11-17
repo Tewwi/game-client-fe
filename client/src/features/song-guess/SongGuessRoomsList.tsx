@@ -48,7 +48,7 @@ export function SongGuessRoomsList() {
   }, [refresh])
 
   return (
-    <section className="mt-8 space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+    <section className="rooms-panel mt-8 space-y-4 rounded-xl border bg-card p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <div><h2 className="text-lg font-semibold">Phòng song-guess</h2><p className="text-sm text-muted-foreground">Chọn phòng hoặc nhập mã bạn bè chia sẻ.</p></div>
         <Button size="icon" variant="outline" disabled={loading} aria-label="Làm mới" onClick={() => void refresh()}><RefreshCwIcon className={loading ? "animate-spin" : ""} /></Button>

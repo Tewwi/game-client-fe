@@ -53,7 +53,7 @@ export function GuessRoundResults({
   return (
     <section
       className={cn(
-        "grid min-w-0 gap-3 overflow-hidden rounded-lg border p-4",
+        "round-results grid min-w-0 gap-3 overflow-hidden rounded-lg border p-4",
         variant === "past" ? "border-border bg-muted/20" : "bg-card"
       )}
     >

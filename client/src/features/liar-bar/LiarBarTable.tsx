@@ -182,13 +182,13 @@ export function LiarBarTable({
           className={`absolute inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-black/75 p-4 backdrop-blur-md ${styles.targetBackdrop}`}
         >
           <div
-            className={`relative flex flex-col items-center rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#1f1917] via-[#151110] to-[#0d0a09] p-6 text-center shadow-2xl ${styles.targetShowcase}`}
+            className={`relative flex flex-col items-center rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#263f6a] via-[#1a2b50] to-[#142340] p-6 text-center shadow-2xl ${styles.targetShowcase}`}
           >
             <div className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 font-mono text-xs font-black uppercase tracking-widest text-amber-300 border border-amber-500/30">
               <SparklesIcon className="size-3.5" /> MỤC TIÊU VÒNG {round}
             </div>
 
-            <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-black text-amber-100">
+            <h2 className="mt-2 font-sans text-2xl sm:text-3xl font-black text-amber-100">
               LÁ BÀI MỤC TIÊU: {target}
             </h2>
             <p className="mt-0.5 text-xs text-amber-200/70">
@@ -214,7 +214,7 @@ export function LiarBarTable({
       {/* TOP HEADER: Table Title, Round, Mode & Timer */}
       <div className={`${styles.tableHeader} relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/10`}>
         <div className="flex items-center gap-2.5">
-          <span className="font-serif text-lg font-bold text-amber-100">
+          <span className="font-sans text-lg font-bold text-amber-100">
             Vòng {round}
           </span>
           <span className="text-white/30">·</span>

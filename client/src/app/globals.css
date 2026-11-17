@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./arcade.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -34,20 +35,20 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: #fafafa;
-  --foreground: #101013;
+  --radius: 0.875rem;
+  --background: #eaf2ff;
+  --foreground: #172746;
   --card: #ffffff;
-  --card-foreground: #101013;
+  --card-foreground: #172746;
   --popover: #ffffff;
-  --popover-foreground: #101013;
-  --primary: #6c66e0;
+  --popover-foreground: #172746;
+  --primary: #244dc4;
   --primary-foreground: #ffffff;
-  --secondary: #f1f1f4;
-  --secondary-foreground: #26262c;
-  --muted: #f1f1f4;
-  --muted-foreground: #6b6b76;
-  --accent: #6c66e0;
+  --secondary: #dbe7fc;
+  --secondary-foreground: #243a66;
+  --muted: #e0eafb;
+  --muted-foreground: #536685;
+  --accent: #244dc4;
   --accent-foreground: #ffffff;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
@@ -55,39 +56,45 @@
   --success-foreground: #ffffff;
   --warning: #d97706;
   --warning-foreground: #ffffff;
-  --elevated: #f7f7f9;
-  --elevated-foreground: #101013;
-  --border: rgba(16, 16, 19, 0.1);
-  --input: rgba(16, 16, 19, 0.16);
-  --ring: #6c66e0;
+  --elevated: #f2f6ff;
+  --elevated-foreground: #172746;
+  --border: #cad8ee;
+  --input: #a6badd;
+  --ring: #244dc4;
+  --display-font: "Trebuchet MS", var(--font-sans), sans-serif;
+  --console-shadow: #bfd0ec;
+  --cabinet-pink: #f4a9d0;
+  --cabinet-blue: #4374f4;
 }
 
 .dark {
-  --background: #0a0a0c;
-  --foreground: #f4f4f6;
-  --card: #131316;
-  --card-foreground: #f4f4f6;
-  --popover: #131316;
-  --popover-foreground: #f4f4f6;
-  --primary: #a5a0f0;
-  --primary-foreground: #0a0a0c;
-  --secondary: #1c1c21;
-  --secondary-foreground: #e4e4e9;
-  --muted: #1a1a1f;
-  --muted-foreground: #8a8a96;
-  --accent: #a5a0f0;
-  --accent-foreground: #0a0a0c;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --success: #34d399;
-  --success-foreground: #052e22;
-  --warning: #fbbf24;
-  --warning-foreground: #2b1d02;
-  --elevated: #1a1a20;
-  --elevated-foreground: #f4f4f6;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.14);
-  --ring: #a5a0f0;
+  color-scheme: dark;
+  --background: #101a35;
+  --foreground: #eaf2ff;
+  --card: #1a2b50;
+  --card-foreground: #eaf2ff;
+  --popover: #21365e;
+  --popover-foreground: #eaf2ff;
+  --primary: #f4a9d0;
+  --primary-foreground: #25162e;
+  --secondary: #2a4068;
+  --secondary-foreground: #deebff;
+  --muted: #203359;
+  --muted-foreground: #a8bad9;
+  --accent: #f4a9d0;
+  --accent-foreground: #25162e;
+  --destructive: #ffa3ad;
+  --destructive-foreground: #39121e;
+  --success: #87dfc0;
+  --success-foreground: #12372c;
+  --warning: #ffe29a;
+  --warning-foreground: #362909;
+  --elevated: #23385e;
+  --elevated-foreground: #eaf2ff;
+  --border: #344970;
+  --input: #4b6389;
+  --ring: #f4a9d0;
+  --console-shadow: #08112a;
 }
 
 * {
@@ -102,24 +109,39 @@ body {
   padding-bottom: 2.25rem;
 }
 
+h1, h2, h3, [data-slot="card-title"] {
+  font-family: var(--display-font);
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+:where(a, button, input, textarea, [role="switch"], [role="slider"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
 /* The sticky TopNav takes 3.5rem of flow — keep full-bleed screens flush with it. */
 main.min-h-svh {
   min-height: calc(100svh - 3.5rem);
 }
 
-/* --- Design system utilities (mockup chrome) --- */
+/* Shared interface utilities */
 
-/* Small uppercase mono label used above/near section titles. */
+/* Compact supporting label; retain the class name for existing components. */
 .label-mono {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 11px;
   line-height: 1.4;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  letter-spacing: 0.015em;
   color: var(--muted-foreground);
 }
 
-/* Hairline pill badge (border + tiny mono/sans text). */
+/* Compact status badge. */
 .badge-pill {
   display: inline-flex;
   align-items: center;
@@ -130,7 +152,7 @@ main.min-h-svh {
   padding: 0.25rem 0.625rem;
   font-size: 11px;
   line-height: 1.2;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--card-foreground);
   white-space: nowrap;
 }
@@ -142,9 +164,7 @@ main.min-h-svh {
   align-items: center;
   justify-content: center;
   gap: 0.125rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--elevated) 70%, transparent);
+  border-radius: 0;
   padding: 0.5rem 0.75rem;
   text-align: center;
   min-width: 0;
@@ -160,8 +180,7 @@ main.min-h-svh {
 .stat-chip-label {
   font-size: 10px;
   line-height: 1.3;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   color: var(--muted-foreground);
 }
 
@@ -171,7 +190,7 @@ main.min-h-svh {
   gap: 0.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--card) 80%, transparent);
+  background: var(--background);
   padding: 0.25rem;
 }
 
@@ -214,19 +233,18 @@ main.min-h-svh {
 }
 
 .segmented-trigger[data-state="active"] {
-  background: var(--elevated);
-  color: var(--card-foreground);
-  box-shadow: inset 0 0 0 1px var(--border);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 2px 0 var(--console-shadow);
 }
 
-/* Live pulsing dot used next to ONLINE / LIVE labels. */
+/* Quiet status dot used next to connection labels. */
 .dot-live {
   width: 7px;
   height: 7px;
   border-radius: 999px;
   background: var(--success);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 70%, transparent);
-  animation: dot-pulse 2s ease-out infinite;
 }
 
 @keyframes dot-pulse {
@@ -255,7 +273,7 @@ main.min-h-svh {
   min-width: 2px;
   max-width: 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 75%, transparent);
+  background: var(--primary);
   height: 20%;
   transform-origin: center;
 }

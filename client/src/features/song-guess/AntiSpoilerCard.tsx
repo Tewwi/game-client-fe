@@ -42,7 +42,7 @@ export function AntiSpoilerCard({
   }, [revealed, thumbnailUrl, startedAt, deadlineAt])
 
   return (
-    <section className={`grid gap-3 rounded-lg border bg-card p-4 ${className}`}>
+    <section className={`spoiler-panel grid gap-3 rounded-lg border bg-card p-4 ${className}`}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="badge-pill">
           <span className="label-mono text-micro !text-inherit">ANTI-SPOILER {revealPercent}%</span>

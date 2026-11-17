@@ -65,9 +65,9 @@ export function SongGuessApp() {
         />
 
         <GameEntryLayout
-          sidebar={<div className="rounded-xl border bg-card p-5 text-sm leading-6 text-muted-foreground"><h2 className="mb-2 font-semibold text-foreground">Cách chơi</h2><p>Host tạo phòng và chia sẻ link. Mỗi người gửi một câu trả lời trong từng vòng. Sau khi vòng kết thúc, phòng hiển thị đáp án và điểm do server tính.</p></div>}
+          sidebar={<div className="rules-panel rounded-xl border bg-card p-5 text-sm leading-6 text-muted-foreground"><h2 className="mb-2 font-semibold text-foreground">Cách chơi</h2><p>Host tạo phòng và chia sẻ link. Mỗi người gửi một câu trả lời trong từng vòng. Sau khi vòng kết thúc, phòng hiển thị đáp án và điểm do server tính.</p></div>}
         >
-          <div className="rounded-xl border bg-card p-4 sm:p-5">
+          <div className="entry-panel rounded-xl border bg-card p-4 sm:p-5">
             <div className="grid gap-4">
               <div className="flex items-center gap-2">
                 <span className="grid size-9 place-items-center rounded-lg border bg-elevated">

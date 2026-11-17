@@ -23,9 +23,9 @@ export function TopNav() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
+    <header className="arcade-nav sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-[100rem] items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold">{liarBar ? <DicesIcon className="size-5 text-primary" /> : <Music2Icon className="size-5 text-primary" />} Uwu Games</Link>
+        <Link href="/" className="arcade-brand flex items-center gap-2 font-semibold">{liarBar ? <DicesIcon className="size-5 text-primary" /> : <Music2Icon className="size-5 text-primary" />} Uwu Games</Link>
         <nav className="hidden items-center gap-3 text-sm text-muted-foreground sm:flex">
           <Link href={liarBar ? "/game/liar-bar" : "/game/song-guess"} className="hover:text-foreground">Chơi ngay</Link>
           <Link href="/#games" className="hover:text-foreground">Các game</Link>

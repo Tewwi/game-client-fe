@@ -64,7 +64,7 @@ export function ScoreHintCard({
   return (
     <section
       className={cn(
-        "grid gap-3 rounded-lg border bg-card p-4 transition-all duration-200",
+        "answer-panel grid gap-3 rounded-lg border bg-card p-4 transition-all duration-200",
         disabled ? "cursor-not-allowed opacity-70 border-border" : "border-primary/35",
         className
       )}

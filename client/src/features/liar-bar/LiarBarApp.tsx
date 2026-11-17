@@ -73,7 +73,7 @@ export function LiarBarApp() {
 
         <GameEntryLayout
           sidebar={
-            <div className="space-y-4 rounded-2xl border border-amber-950/20 bg-card p-5 sm:p-6 text-sm leading-6 shadow-md">
+            <div className="rules-panel space-y-4 rounded-2xl border border-amber-950/20 bg-card p-5 sm:p-6 text-sm leading-6 shadow-md">
               <div className="flex items-center gap-2 font-bold text-foreground">
                 <SparklesIcon className="size-4 text-amber-500" />
                 <h2 className="text-base font-bold">Luật chơi Liar Bar</h2>
@@ -116,10 +116,10 @@ export function LiarBarApp() {
             </div>
           }
         >
-          <div className="space-y-6 rounded-2xl border border-amber-950/20 bg-card p-5 sm:p-7 shadow-xl">
+          <div className="entry-panel space-y-6 rounded-2xl border border-amber-950/20 bg-card p-5 sm:p-7 shadow-xl">
             {/* Health status banner */}
             <div className="flex items-center justify-between border-b border-border/80 pb-3 text-xs">
-              <span className="font-mono uppercase tracking-wider text-muted-foreground">
+              <span className="font-medium text-muted-foreground">
                 Trạng thái hệ thống
               </span>
               <div className="flex items-center gap-1.5 font-medium">
@@ -150,7 +150,7 @@ export function LiarBarApp() {
 
             {/* Display Name Input */}
             <div className="space-y-2">
-              <Label htmlFor="liar-name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <Label htmlFor="liar-name" className="text-sm font-semibold text-muted-foreground">
                 Tên hiển thị trên bàn bài
               </Label>
               <Input
@@ -208,7 +208,7 @@ export function LiarBarApp() {
                 </div>
 
                 <Button
-                  className="w-full h-11 font-bold bg-amber-500 hover:bg-amber-600 text-black shadow-md"
+                  className="w-full h-11 font-bold"
                   disabled={!connected || busy || !name.trim()}
                   onClick={() => void create()}
                 >

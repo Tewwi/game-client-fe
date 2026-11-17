@@ -64,14 +64,14 @@ export function LiarBarLobbyView({
   })
 
   return (
-    <section className={`${styles.lobbyLayout} rounded-2xl border border-border bg-card p-5 sm:p-7`}>
+    <section className={`${styles.lobbyLayout} game-lobby rounded-2xl border border-border bg-card p-5 sm:p-7`}>
       {/* Header & Room Code Share */}
       <div className={`${styles.lobbyHeader} flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5`}>
         <div>
           <span className="text-sm font-medium text-muted-foreground">
             Sảnh chờ
           </span>
-          <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="font-sans text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Bàn chơi Liar Bar
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-muted-foreground">

@@ -96,7 +96,7 @@ export function SongGuessPlayer({
   }
 
   return (
-    <section className={`grid gap-4 rounded-lg border bg-card p-4 ${className}`}>
+    <section className={`audio-panel grid gap-4 rounded-lg border bg-card p-4 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-md border bg-elevated">

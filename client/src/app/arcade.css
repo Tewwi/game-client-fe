@@ -1,0 +1,197 @@
+/* Shared arcade identity. Feature state and layout remain owned by React. */
+.arcade-nav {
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+}
+
+.arcade-brand {
+  font-family: var(--display-font);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+
+.arcade-brand > svg {
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 11px;
+  color: #182444;
+  background: var(--cabinet-pink);
+  box-shadow: 2px 2px 0 #4374f4;
+}
+
+.arcade-nav nav a {
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.arcade-nav nav a:hover { background: var(--muted); }
+.arcade-footer { background: var(--background); }
+.arcade-footer > div { font-family: var(--font-sans), sans-serif; }
+
+.hub-welcome {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 0 42px;
+}
+
+.hub-invitation {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hub-title {
+  margin-top: 18px;
+  font-size: clamp(38px, 4.6vw, 68px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.055em;
+}
+
+.hub-description {
+  margin-top: 20px;
+  max-width: 48ch;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.hub-emblem { position: relative; width: 230px; height: 170px; flex-shrink: 0; margin-right: 6%; }
+.hub-emblem > span { position: absolute; display: grid; place-items: center; width: 112px; height: 112px; border: 5px solid var(--background); border-radius: 32px; }
+.hub-emblem svg { width: 52px; height: 52px; stroke-width: 1.6; }
+.hub-emblem-music { top: 4px; left: 12px; transform: rotate(-14deg); background: #4374f4; color: #fff; }
+.hub-emblem-dice { bottom: 0; right: 4px; transform: rotate(14deg); background: #ffe29a; color: #172746; }
+
+.game-cabinet {
+  --cabinet-color: #4374f4;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 6px 0 var(--console-shadow);
+  transition: border-color 160ms;
+}
+
+.game-cabinet--cards { --cabinet-color: #f4a9d0; }
+.game-cabinet:hover { border-color: var(--cabinet-color); }
+.game-cabinet h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.035em; }
+.game-cabinet .badge-pill { background: transparent; border-color: var(--border); }
+.game-cabinet .badge-pill svg { color: var(--foreground); }
+.cabinet-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 208px;
+  overflow: hidden;
+  background: var(--cabinet-color);
+  color: #101a35;
+}
+
+/* A speaker grille belongs to the music cabinet, not the rest of the app. */
+.game-cabinet--music .cabinet-art { background-image: radial-gradient(#162a5b30 1px, transparent 1px); background-size: 12px 12px; }
+.cabinet-art-caption { position: absolute; bottom: 13px; right: 18px; font-family: var(--display-font); font-weight: 800; font-size: 14px; letter-spacing: -0.03em; }
+.cabinet-player {
+  display: grid;
+  grid-template-columns: 54px 90px 54px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px 10px;
+  border: 3px solid #142448;
+  border-radius: 24px;
+  background: #eaf2ff;
+  box-shadow: 6px 7px 0 #203b87;
+  transform: rotate(-5deg);
+}
+
+.cabinet-speaker { height: 54px; border: 5px solid #b6c9eb; border-radius: 50%; background: repeating-radial-gradient(circle, #263b62 0 2px, #162746 3px 5px); }
+.cabinet-record { display: grid; place-items: center; width: 90px; height: 90px; border: 2px solid #101a35; border-radius: 50%; background: repeating-radial-gradient(circle, #23365a 0 3px, #16233f 4px 6px); }
+.cabinet-record svg { width: 36px; height: 36px; padding: 8px; border-radius: 50%; color: #192340; background: #f4a9d0; }
+.cabinet-player-controls { grid-column: 1 / -1; display: flex; justify-content: center; gap: 6px; }
+.cabinet-player-controls i { width: 20px; height: 7px; background: #a1b8df; border-radius: 2px; }
+.cabinet-player-controls i:first-child { background: #4374f4; }
+.cabinet-deck { position: relative; width: 190px; height: 155px; }
+.cabinet-deck > span { position: absolute; top: 17px; display: flex; flex-direction: column; justify-content: space-between; width: 83px; height: 118px; padding: 8px 10px; border: 2px solid #243455; border-radius: 10px; background: #eaf2ff; box-shadow: 4px 5px 0 #a2578240; font-family: Georgia, serif; font-size: 23px; font-weight: bold; }
+.cabinet-deck > span > span { align-self: center; font-size: 48px; line-height: 1; }
+.cabinet-deck > span:nth-child(1) { left: 0; transform: rotate(-19deg); background: #ffe29a; }
+.cabinet-deck > span:nth-child(2) { left: 54px; top: 4px; transform: rotate(-3deg); }
+.cabinet-deck > span:nth-child(3) { right: 0; transform: rotate(16deg); color: #bd375d; }
+.cabinet-stats { border-block: 1px solid var(--border); padding: 10px 0; }
+.cabinet-stats .stat-chip { padding: 2px 5px; }
+.cabinet-stats .stat-chip + .stat-chip { border-left: 1px solid var(--border); }
+.cabinet-play { padding: 10px 14px; border-radius: 10px; color: #101a35; background: var(--cabinet-color); box-shadow: 0 3px 0 var(--console-shadow); }
+.game-cabinet--music .cabinet-play { color: #fff; }
+.hub-rooms { margin-top: 36px; }
+
+.entry-header { padding: 8px 0 24px; }
+.entry-header h1 { font-size: clamp(36px, 4.2vw, 56px); font-weight: 800; letter-spacing: -0.05em; }
+.entry-header p { max-width: 65ch; }
+.entry-stat { box-shadow: 0 3px 0 var(--console-shadow); }
+.entry-layout { gap: 24px; }
+.entry-panel, .rules-panel, .rooms-panel, .game-lobby, .game-result {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--console-shadow);
+}
+.entry-panel { padding: clamp(20px, 3vw, 32px); }
+.rules-panel { border-top: 4px solid var(--primary); }
+.rooms-panel { padding: 24px; }
+.rooms-panel h2 { font-size: 23px; font-weight: 800; letter-spacing: -0.035em; }
+.rooms-panel > ul:empty { display: none; }
+.rooms-panel > ul > li { background: var(--elevated); }
+.rooms-panel > p:last-of-type { padding: 18px; border: 1px dashed var(--input); border-radius: 12px; text-align: center; }
+.room-toolbar { background: var(--card); box-shadow: 0 3px 0 var(--console-shadow); }
+.room-toolbar .badge-pill { background: var(--background); }
+.room-chat { border-radius: 18px; box-shadow: 0 4px 0 var(--console-shadow); }
+.room-chat > form { border-top: 1px solid var(--border); padding-top: 12px; }
+.room-chat [data-slot="avatar-fallback"] { background: var(--secondary); color: var(--secondary-foreground); }
+.audio-panel { border-radius: 18px; background: var(--card); box-shadow: 0 4px 0 var(--console-shadow); }
+.audio-panel .waveform { height: 84px; padding: 10px 16px; border-radius: 12px; background: var(--background); }
+.audio-panel .waveform-bar:nth-child(3n) { background: #91b1ff; }
+.answer-panel, .spoiler-panel, .event-panel, .round-results { border-radius: 18px; }
+.leaderboard { padding: 4px; }
+.leaderboard > li { border-radius: 10px; }
+.leaderboard > li:first-child { background: color-mix(in srgb, var(--warning) 12%, var(--card)); }
+.game-lobby { margin-block: 24px; }
+.game-result { padding: 24px; }
+
+@media (max-width: 767px) {
+  .hub-emblem { width: 145px; height: 130px; margin-right: 0; }
+  .hub-emblem > span { width: 80px; height: 80px; border-radius: 24px; }
+  .hub-emblem svg { width: 36px; height: 36px; }
+  .hub-welcome { padding-top: 0; gap: 10px; }
+  .hub-title { font-size: 42px; }
+}
+
+@media (max-width: 540px) {
+  .hub-emblem { display: none; }
+  .hub-title { font-size: 43px; }
+  .hub-description { font-size: 14px; }
+  .hub-welcome { padding-bottom: 28px; }
+  .cabinet-art { height: 185px; }
+  .rooms-panel { padding: 18px; }
+  .rooms-panel > div:first-child { align-items: flex-start; }
+  .rooms-panel h2 { font-size: 21px; }
+  .rooms-panel > div:first-child p { font-size: 12px; line-height: 1.6; }
+  .arcade-brand { font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

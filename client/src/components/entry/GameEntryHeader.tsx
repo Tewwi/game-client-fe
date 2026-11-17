@@ -23,7 +23,7 @@ export function GameEntryHeader({ badges, kicker, title, description, stats = []
   const router = useRouter()
 
   return (
-    <header className="space-y-5">
+    <header className="entry-header space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="outline" size="sm" className="gap-2" onClick={() => router.push("/")}>
           <ArrowLeftIcon className="size-4" />
@@ -53,7 +53,7 @@ export function GameEntryHeader({ badges, kicker, title, description, stats = []
         {stats.length > 0 ? (
           <div className="flex shrink-0 flex-wrap gap-3">
             {stats.map((stat) => (
-              <div key={stat.label} className="flex min-w-40 items-center gap-3 rounded-xl border bg-card px-4 py-3">
+              <div key={stat.label} className="entry-stat flex min-w-40 items-center gap-3 rounded-xl border bg-card px-4 py-3">
                 <span className="grid size-9 place-items-center rounded-lg border bg-elevated">
                   <stat.icon className="size-4 text-primary" />
                 </span>

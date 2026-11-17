@@ -67,7 +67,7 @@ export function RoomHeaderBar({
   }
 
   return (
-    <div className="sticky top-[var(--chrome-h)] z-30 border-b bg-background/90 backdrop-blur">
+    <div className="room-toolbar sticky top-[var(--chrome-h)] z-30 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex w-full max-w-[84rem] flex-wrap items-center gap-2 px-4 py-2.5 sm:px-6">
         <button
           type="button"

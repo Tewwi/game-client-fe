@@ -136,7 +136,7 @@ export function RoomChat({
   }, [])
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-3 rounded-lg border bg-card p-3 transition-shadow duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/50">
+    <div className="room-chat flex h-full min-h-0 w-full flex-col gap-3 rounded-lg border bg-card p-3 transition-shadow duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/50">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>{status === "connected" ? "Chat đã kết nối" : status === "connecting" ? "Đang kết nối chat…" : status === "removed" ? "Phiên chat đã kết thúc" : "Chat đang mất kết nối"}{error ? ` · ${chatErrorMessage(error)}` : ""}</span>
         <div className="flex gap-1">

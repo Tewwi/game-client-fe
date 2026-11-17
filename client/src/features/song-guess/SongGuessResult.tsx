@@ -19,7 +19,7 @@ export function SongGuessResult({ snapshot, canRematch, onRematch }: SongGuessRe
   const winner = sorted[0]
 
   return (
-    <section className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10 sm:px-6">
+    <section className="game-result mx-auto w-full max-w-2xl space-y-6 px-4 py-10 sm:px-6">
       <header className="grid gap-2 rounded-lg border border-warning/40 bg-warning/10 p-6 text-center">
         <TrophyIcon className="mx-auto size-10 text-warning" />
         <p className="label-mono text-micro !text-warning">TRÒ CHƠI KẾT THÚC</p>

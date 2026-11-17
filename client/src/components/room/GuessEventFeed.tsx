@@ -24,7 +24,7 @@ export function GuessEventFeed({ events, className }: GuessEventFeedProps) {
   const recent = [...events].slice(-30).reverse()
 
   return (
-    <section className={`grid gap-2 rounded-lg border bg-card p-4 ${className ?? ""}`}>
+    <section className={`event-panel grid gap-2 rounded-lg border bg-card p-4 ${className ?? ""}`}>
       <p className="label-mono text-micro">REALTIME FEED</p>
 
       {recent.length === 0 ? (
