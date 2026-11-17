@@ -81,6 +81,9 @@ export function BattleshipBattleBoard({
     ? `${COLUMN_LABELS[targetCoords.x]}${targetCoords.y + 1}`
     : null
   const activePlayer = members.find((member) => member.seat === turnSeat)
+  const lastShot = shots.at(-1)
+  const earnedExtraShot =
+    isMyTurn && lastShot?.by === friendlyPlayer?.id && lastShot?.hit
   const turnMessage = isFinished
     ? "Trận đấu đã kết thúc"
     : isPaused
@@ -88,7 +91,11 @@ export function BattleshipBattleBoard({
       : isSpectator
         ? `Lượt của ${activePlayer?.name ?? "người chơi"}`
         : isMyTurn
-          ? "Đến lượt bạn khai hỏa"
+          ? earnedExtraShot
+            ? lastShot.sunk
+              ? "Chìm tàu! Bạn được bắn tiếp"
+              : "Bắn trúng! Bạn được bắn tiếp"
+            : "Đến lượt bạn khai hỏa"
           : `Chờ ${enemyPlayer?.name ?? "đối thủ"} khai hỏa`
   const fire = async () => {
     if (!canFire || !targetCoords || firingRef.current) return
@@ -106,9 +113,16 @@ export function BattleshipBattleBoard({
         className={`${styles.turnBanner} ${isMyTurn ? styles.myTurnActive : ""}`}
         role="status"
         aria-live="polite"
+        aria-atomic="true"
       >
         {isMyTurn ? (
-          <CrosshairIcon className="size-6 shrink-0" />
+          <span
+            key={`turn-${shots.length}`}
+            className={styles.turnSignal}
+            aria-hidden="true"
+          >
+            <CrosshairIcon className="size-6" />
+          </span>
         ) : (
           <ShieldIcon className="size-6 shrink-0" />
         )}
@@ -134,10 +148,12 @@ export function BattleshipBattleBoard({
       >
         <Button
           variant={mobileTab === "enemy" ? "default" : "ghost"}
+          className={isMyTurn ? styles.myTurnTab : undefined}
           aria-pressed={mobileTab === "enemy"}
           onClick={() => setMobileTab("enemy")}
         >
           {isSpectator ? (enemyPlayer?.name ?? "Hạm đội 2") : "Biển đối thủ"}
+          {isMyTurn && <span className={styles.turnDot} aria-hidden="true" />}
         </Button>
         <Button
           variant={mobileTab === "friendly" ? "default" : "ghost"}
@@ -149,14 +165,18 @@ export function BattleshipBattleBoard({
       </div>
       <div className={styles.battleGridsContainer}>
         <div
-          className={`${styles.radarCard} ${mobileTab !== "enemy" ? styles.mobileHidden : ""}`}
+          className={`${styles.radarCard} ${isMyTurn ? styles.activeTargetBoard : ""} ${mobileTab !== "enemy" ? styles.mobileHidden : ""}`}
         >
           <div className={styles.cardHeader}>
             <div>
               <h3>{isSpectator ? "Vùng biển hạm đội 2" : "Biển đối thủ"}</h3>
               <span>{enemyPlayer?.name ?? "Đối thủ"}</span>
             </div>
-            <CrosshairIcon className="size-5" />
+            {isMyTurn ? (
+              <span className={styles.turnBadge}>Lượt của bạn</span>
+            ) : (
+              <CrosshairIcon className="size-5" />
+            )}
           </div>
           <BattleshipGrid
             label={`Vùng biển ${enemyPlayer?.name ?? "đối thủ"}`}
