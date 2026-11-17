@@ -58,6 +58,15 @@ export function getShipCells(
   length: number
 ): number[] | null {
   const { x, y, direction } = placement
+  if (
+    !Number.isInteger(x) ||
+    !Number.isInteger(y) ||
+    !Number.isInteger(length) ||
+    length < 1 ||
+    length > GRID_SIZE ||
+    (direction !== "horizontal" && direction !== "vertical")
+  )
+    return null
   if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) return null
 
   if (direction === "horizontal") {
@@ -132,13 +141,9 @@ export function generateRandomFleet(): ShipPlacement[] {
       const direction: ShipDirection =
         Math.random() > 0.5 ? "horizontal" : "vertical"
       const maxX =
-        direction === "horizontal"
-          ? GRID_SIZE - shipDef.length
-          : GRID_SIZE - 1
+        direction === "horizontal" ? GRID_SIZE - shipDef.length : GRID_SIZE - 1
       const maxY =
-        direction === "vertical"
-          ? GRID_SIZE - shipDef.length
-          : GRID_SIZE - 1
+        direction === "vertical" ? GRID_SIZE - shipDef.length : GRID_SIZE - 1
 
       const x = Math.floor(Math.random() * (maxX + 1))
       const y = Math.floor(Math.random() * (maxY + 1))
@@ -178,12 +183,7 @@ export function buildPlacedShips(placements: ShipPlacement[]): PlacedShip[] {
   })
 }
 
-export type CellDisplayStatus =
-  | "empty"
-  | "ship"
-  | "miss"
-  | "hit"
-  | "sunk"
+export type CellDisplayStatus = "empty" | "ship" | "miss" | "hit" | "sunk"
 
 export function getGridStatusMap({
   ships = [],
@@ -219,7 +219,7 @@ export function getGridStatusMap({
   // Mark shots
   for (const shot of shots) {
     if (shot.hit) {
-      if (sunkCells.has(shot.cell)) {
+      if (shot.sunk || sunkCells.has(shot.cell)) {
         map.set(shot.cell, "sunk")
       } else {
         map.set(shot.cell, "hit")
@@ -239,3 +239,50 @@ export function getGridStatusMap({
 
 export const COLUMN_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
 export const ROW_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+
+/** Only build sprites for public ships, or for a board the viewer may inspect. */
+export function getBoardShipSprites(
+  ships: BoardShip[],
+  reveal: boolean
+): (PlacedShip & { isSunk: boolean })[] {
+  const definitions = [...STANDARD_SHIPS]
+  return ships.flatMap((ship) => {
+    const definitionIndex = definitions.findIndex(
+      (definition) => definition.length === ship.cells.length
+    )
+    if (definitionIndex < 0) return []
+    const [definition] = definitions.splice(definitionIndex, 1)
+    const isSunk = ship.cells.every((cell) => ship.hits.includes(cell))
+    if (!reveal && !isSunk) return []
+    const cells = [...ship.cells].sort((a, b) => a - b)
+    const { x, y } = toCoords(cells[0])
+    const direction: ShipDirection =
+      cells[1] - cells[0] === 1 ? "horizontal" : "vertical"
+    const expected = getShipCells({ x, y, direction }, definition.length)
+    if (!expected || expected.some((cell, index) => cell !== cells[index]))
+      return []
+    return [{ ...definition, x, y, direction, cells, isSunk }]
+  })
+}
+
+/** Recover the private fleet supplied by the server, including on reconnect. */
+export function restoreFleet(ships: BoardShip[]): ShipPlacement[] | null {
+  if (ships.length !== STANDARD_SHIPS.length) return null
+  const remaining = [...ships]
+  const placements: ShipPlacement[] = []
+  for (const definition of STANDARD_SHIPS) {
+    const index = remaining.findIndex(
+      (ship) => ship.cells.length === definition.length
+    )
+    if (index < 0) return null
+    const [ship] = remaining.splice(index, 1)
+    const cells = [...ship.cells].sort((a, b) => a - b)
+    const { x, y } = toCoords(cells[0])
+    const direction = cells[1] - cells[0] === 1 ? "horizontal" : "vertical"
+    const placement: ShipPlacement = { x, y, direction }
+    const expected = getShipCells(placement, definition.length)
+    if (!expected || expected.some((cell, i) => cell !== cells[i])) return null
+    placements.push(placement)
+  }
+  return validateFleet(placements).valid ? placements : null
+}

@@ -29,6 +29,7 @@ export function useBattleshipSocket(codeParam?: string) {
   const snapshotRef = useRef<RoomSnapshot | null>(null)
   const sessionRef = useRef<BattleshipSession | null>(null)
   const resumeInFlightRef = useRef(false)
+  const resumeAttemptRef = useRef(0)
 
   const [connected, setConnected] = useState(false)
   const [restoring, setRestoring] = useState(Boolean(codeParam))
@@ -39,6 +40,11 @@ export function useBattleshipSocket(codeParam?: string) {
   const [sessionEpoch, setSessionEpoch] = useState(0)
   const [clockOffsetMs, setClockOffsetMs] = useState(0)
   const [roomClosed, setRoomClosed] = useState(false)
+
+  const invalidateResume = useCallback(() => {
+    resumeAttemptRef.current++
+    resumeInFlightRef.current = false
+  }, [])
 
   const acceptSnapshot = useCallback((next: RoomSnapshot) => {
     if (
@@ -80,12 +86,14 @@ export function useBattleshipSocket(codeParam?: string) {
     async (saved: BattleshipSession) => {
       if (resumeInFlightRef.current) return
       resumeInFlightRef.current = true
+      const attempt = ++resumeAttemptRef.current
       try {
         const res = await emitAck<RoomSnapshot>("room:resume", {
           code: saved.code,
           participantId: saved.participantId,
           resumeToken: saved.resumeToken,
         })
+        if (attempt !== resumeAttemptRef.current) return
         if (res.ok) {
           sessionRef.current = saved
           setSession(saved)
@@ -97,16 +105,23 @@ export function useBattleshipSocket(codeParam?: string) {
           if (
             res.error.code === "ROOM_CLOSED" ||
             res.error.code === "ROOM_NOT_FOUND" ||
-            res.error.code === "NOT_IN_ROOM"
+            res.error.code === "NOT_IN_ROOM" ||
+            res.error.code === "INVALID_RESUME" ||
+            res.error.code === "RESUME_EXPIRED"
           ) {
             clearBattleshipSession(saved.code)
             sessionRef.current = null
             setSession(null)
+            snapshotRef.current = null
+            setSnapshot(null)
           }
         }
       } finally {
-        resumeInFlightRef.current = false
-        setRestoring(false)
+        if (attempt === resumeAttemptRef.current) {
+          resumeInFlightRef.current = false
+          setConnected(Boolean(socketRef.current?.connected))
+          setRestoring(false)
+        }
       }
     },
     [emitAck, acceptSnapshot]
@@ -127,15 +142,16 @@ export function useBattleshipSocket(codeParam?: string) {
 
     socket.on("connect", () => {
       if (unmounted) return
-      setConnected(true)
       setConnectionError(false)
 
       const activeCode = codeParam?.toUpperCase()
       const saved = activeCode ? getBattleshipSession(activeCode) : null
 
       if (saved) {
+        setConnected(false)
         void resumeSession(saved)
       } else {
+        setConnected(true)
         setRestoring(false)
       }
     })
@@ -143,6 +159,7 @@ export function useBattleshipSocket(codeParam?: string) {
     socket.on("disconnect", () => {
       if (unmounted) return
       setConnected(false)
+      invalidateResume()
     })
 
     socket.on("connect_error", () => {
@@ -163,12 +180,19 @@ export function useBattleshipSocket(codeParam?: string) {
       if (code) clearBattleshipSession(code)
     })
 
+    socket.io.on("reconnect_failed", () => {
+      if (unmounted) return
+      setConnectionError(true)
+      setRestoring(false)
+    })
+
     return () => {
       unmounted = true
+      invalidateResume()
       socket.disconnect()
       socketRef.current = null
     }
-  }, [codeParam, acceptSnapshot, resumeSession])
+  }, [codeParam, acceptSnapshot, resumeSession, invalidateResume])
 
   const createRoom = useCallback(
     async (name: string, config: BattleshipRoomConfig) => {
@@ -192,6 +216,7 @@ export function useBattleshipSocket(codeParam?: string) {
         storeBattleshipSession(newSession)
         sessionRef.current = newSession
         setSession(newSession)
+        setSessionError(null)
         setSessionEpoch((prev) => prev + 1)
       }
       return res
@@ -223,6 +248,7 @@ export function useBattleshipSocket(codeParam?: string) {
         storeBattleshipSession(newSession)
         sessionRef.current = newSession
         setSession(newSession)
+        setSessionError(null)
         setSessionEpoch((prev) => prev + 1)
       }
       return res
@@ -270,25 +296,25 @@ export function useBattleshipSocket(codeParam?: string) {
   }, [emitAck])
 
   const leaveRoom = useCallback(async () => {
-    if (sessionRef.current) {
-      clearBattleshipSession(sessionRef.current.code)
-    }
     const res = await emitAck<{ ok: boolean }>("room:leave", {
       requestId: generateRequestId(),
     })
+    if (!res.ok) return res
+    if (sessionRef.current) clearBattleshipSession(sessionRef.current.code)
     sessionRef.current = null
+    snapshotRef.current = null
     setSession(null)
     setSnapshot(null)
     return res
   }, [emitAck])
 
   const closeRoom = useCallback(async () => {
-    if (sessionRef.current) {
-      clearBattleshipSession(sessionRef.current.code)
-    }
-    return emitAck<{ ok: boolean }>("room:close", {
+    const res = await emitAck<{ ok: boolean }>("room:close", {
       requestId: generateRequestId(),
     })
+    if (res.ok && sessionRef.current)
+      clearBattleshipSession(sessionRef.current.code)
+    return res
   }, [emitAck])
 
   const syncRoom = useCallback(async () => {
@@ -300,15 +326,25 @@ export function useBattleshipSocket(codeParam?: string) {
   const getChatTicket = useCallback(async () => {
     const res = await emitAck<{ ticket: string }>("chat:ticket")
     if (res.ok) {
-      return { ok: true as const, data: { ticket: res.data.ticket, expiresAt: "" } }
+      return {
+        ok: true as const,
+        data: { ticket: res.data.ticket, expiresAt: "" },
+      }
     }
     return { ok: false as const, error: res.error.message || res.error.code }
   }, [emitAck])
 
   const retryConnection = useCallback(() => {
     setConnectionError(false)
-    socketRef.current?.connect()
-  }, [])
+    const socket = socketRef.current
+    const saved = codeParam ? getBattleshipSession(codeParam) : null
+    if (socket?.connected && saved) {
+      setConnected(false)
+      void resumeSession(saved)
+    } else {
+      socket?.connect()
+    }
+  }, [codeParam, resumeSession])
 
   return {
     connected,
