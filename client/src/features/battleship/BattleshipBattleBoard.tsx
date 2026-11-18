@@ -41,7 +41,6 @@ export function BattleshipBattleBoard({
   isFinished = false,
   isPaused = false,
 }: BattleshipBattleBoardProps) {
-  const [mobileTab, setMobileTab] = useState<"enemy" | "friendly">("enemy")
   const [selection, setSelection] = useState<{
     cell: number
     shotCount: number
@@ -49,6 +48,30 @@ export function BattleshipBattleBoard({
   const firingRef = useRef(false)
   const friendlySeat = mySeat ?? 0
   const enemySeat = friendlySeat === 0 ? 1 : 0
+  const turnTab =
+    turnSeat === null
+      ? "enemy"
+      : isSpectator
+        ? turnSeat === friendlySeat
+          ? "friendly"
+          : "enemy"
+        : turnSeat === mySeat
+          ? "enemy"
+          : "friendly"
+  const [selectedTab, setSelectedTab] = useState({
+    turnSeat,
+    mySeat,
+    isSpectator,
+    tab: turnTab,
+  })
+  const turnChanged =
+    selectedTab.turnSeat !== turnSeat ||
+    selectedTab.mySeat !== mySeat ||
+    selectedTab.isSpectator !== isSpectator
+  if (turnChanged) {
+    setSelectedTab({ turnSeat, mySeat, isSpectator, tab: turnTab })
+  }
+  const mobileTab = turnChanged ? turnTab : selectedTab.tab
   const friendlyPlayer = members.find((member) => member.seat === friendlySeat)
   const enemyPlayer = members.find((member) => member.seat === enemySeat)
   const friendlyShots = shots.filter((shot) => shot.by === enemyPlayer?.id)
@@ -150,7 +173,9 @@ export function BattleshipBattleBoard({
           variant={mobileTab === "enemy" ? "default" : "ghost"}
           className={isMyTurn ? styles.myTurnTab : undefined}
           aria-pressed={mobileTab === "enemy"}
-          onClick={() => setMobileTab("enemy")}
+          onClick={() =>
+            setSelectedTab({ turnSeat, mySeat, isSpectator, tab: "enemy" })
+          }
         >
           {isSpectator ? (enemyPlayer?.name ?? "Hạm đội 2") : "Biển đối thủ"}
           {isMyTurn && <span className={styles.turnDot} aria-hidden="true" />}
@@ -158,7 +183,9 @@ export function BattleshipBattleBoard({
         <Button
           variant={mobileTab === "friendly" ? "default" : "ghost"}
           aria-pressed={mobileTab === "friendly"}
-          onClick={() => setMobileTab("friendly")}
+          onClick={() =>
+            setSelectedTab({ turnSeat, mySeat, isSpectator, tab: "friendly" })
+          }
         >
           {isSpectator ? (friendlyPlayer?.name ?? "Hạm đội 1") : "Biển của bạn"}
         </Button>
