@@ -243,6 +243,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
             <p>
               {snapshot.mode === "classic" ? "Đấu 1 với 1" : "Giải đấu"}
               {` · ${snapshot.shipCount ?? 5} tàu mỗi người`}
+              {` · ${snapshot.boardSize ?? 10} × ${snapshot.boardSize ?? 10} ô`}
               {snapshot.turnTimeSeconds
                 ? ` · ${snapshot.turnTimeSeconds} giây mỗi lượt`
                 : " · Không giới hạn thời gian"}
@@ -301,6 +302,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
                 </section>
               ) : (
                 <BattleshipPlacementBoard
+                  boardSize={snapshot.boardSize ?? 10}
                   shipCount={snapshot.shipCount ?? 5}
                   initialShips={snapshot.boards[mySeat!].ships}
                   onConfirmFleet={confirmFleet}
@@ -312,6 +314,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
               snapshot.phase
             ) && (
               <BattleshipBattleBoard
+                boardSize={snapshot.boardSize ?? 10}
                 shipCount={snapshot.shipCount ?? 5}
                 mySeat={mySeat}
                 turnSeat={snapshot.turn}

@@ -15,10 +15,11 @@ import {
   validateFleet,
   type CellDisplayStatus,
 } from "./fleet-utils"
-import type { BoardShip, ShipDirection, ShipPlacement } from "./types"
+import type { BoardShip, BoardSize, ShipDirection, ShipPlacement } from "./types"
 import styles from "./battleship.module.css"
 
 interface BattleshipPlacementBoardProps {
+  boardSize: BoardSize
   shipCount: number
   initialShips: BoardShip[]
   onConfirmFleet: (ships: ShipPlacement[]) => Promise<boolean>
@@ -27,6 +28,7 @@ interface BattleshipPlacementBoardProps {
 }
 
 export function BattleshipPlacementBoard({
+  boardSize,
   shipCount,
   initialShips,
   onConfirmFleet,
@@ -35,7 +37,7 @@ export function BattleshipPlacementBoard({
 }: BattleshipPlacementBoardProps) {
   const fleet = STANDARD_SHIPS.slice(0, shipCount)
   const [placements, setPlacements] = useState<(ShipPlacement | null)[]>(
-    () => restoreFleet(initialShips, shipCount) ?? fleet.map(() => null)
+    () => restoreFleet(initialShips, shipCount, boardSize) ?? fleet.map(() => null)
   )
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [direction, setDirection] = useState<ShipDirection>("horizontal")
@@ -53,28 +55,28 @@ export function BattleshipPlacementBoard({
           {
             ...STANDARD_SHIPS[index],
             ...placement,
-            cells: getShipCells(placement, STANDARD_SHIPS[index].length) ?? [],
+            cells: getShipCells(placement, STANDARD_SHIPS[index].length, boardSize) ?? [],
           },
         ]
       : []
   )
   placements.forEach((placement, index) => {
     if (!placement) return
-    getShipCells(placement, STANDARD_SHIPS[index].length)?.forEach((cell) => {
+    getShipCells(placement, STANDARD_SHIPS[index].length, boardSize)?.forEach((cell) => {
       cells.set(cell, "ship")
       if (index !== selectedIndex) occupied.add(cell)
     })
   })
   const selectedCells = placements[selectedIndex]
-    ? (getShipCells(placements[selectedIndex]!, selectedShip.length) ?? [])
+    ? (getShipCells(placements[selectedIndex]!, selectedShip.length, boardSize) ?? [])
     : []
   const previewCells = hover
-    ? getShipCells({ ...hover, direction }, selectedShip.length)
+    ? getShipCells({ ...hover, direction }, selectedShip.length, boardSize)
     : null
   const preview =
     hover && !locked
       ? {
-          cells: previewCells ?? [hover.y * 10 + hover.x],
+          cells: previewCells ?? [hover.y * boardSize + hover.x],
           valid: Boolean(
             previewCells && previewCells.every((cell) => !occupied.has(cell))
           ),
@@ -95,7 +97,7 @@ export function BattleshipPlacementBoard({
   }
   const place = (x: number, y: number) => {
     if (locked) return
-    const span = getShipCells({ x, y, direction }, selectedShip.length)
+    const span = getShipCells({ x, y, direction }, selectedShip.length, boardSize)
     if (!span) {
       toast.error("Tàu vượt mép bàn. Chọn ô khác hoặc xoay tàu.")
       return
@@ -120,7 +122,7 @@ export function BattleshipPlacementBoard({
       )
     )
       return
-    const validation = validateFleet(placements, shipCount)
+    const validation = validateFleet(placements, shipCount, boardSize)
     if (!validation.valid) {
       toast.error(validation.error)
       return
@@ -177,9 +179,10 @@ export function BattleshipPlacementBoard({
         <div className={styles.radarCard}>
           <div className={styles.cardHeader}>
             <strong>Vùng biển của bạn</strong>
-            <span>10 × 10 ô</span>
+            <span>{boardSize} × {boardSize} ô</span>
           </div>
           <BattleshipGrid
+            boardSize={boardSize}
             label="Bàn xếp tàu"
             cells={cells}
             ships={visibleShips}
@@ -202,7 +205,7 @@ export function BattleshipPlacementBoard({
               size="sm"
               disabled={locked}
               onClick={() => {
-                setPlacements(generateRandomFleet(shipCount))
+                setPlacements(generateRandomFleet(shipCount, boardSize))
                 setHover(null)
               }}
             >

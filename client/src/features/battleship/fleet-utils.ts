@@ -1,5 +1,6 @@
 import type {
   BoardShip,
+  BoardSize,
   PlacedShip,
   ShipDefinition,
   ShipDirection,
@@ -42,20 +43,21 @@ export const STANDARD_SHIPS: ShipDefinition[] = [
   },
 ]
 
-export function toCell(x: number, y: number): number {
-  return y * GRID_SIZE + x
+export function toCell(x: number, y: number, boardSize: BoardSize = GRID_SIZE): number {
+  return y * boardSize + x
 }
 
-export function toCoords(cell: number): { x: number; y: number } {
+export function toCoords(cell: number, boardSize: BoardSize = GRID_SIZE): { x: number; y: number } {
   return {
-    x: cell % GRID_SIZE,
-    y: Math.floor(cell / GRID_SIZE),
+    x: cell % boardSize,
+    y: Math.floor(cell / boardSize),
   }
 }
 
 export function getShipCells(
   placement: ShipPlacement,
-  length: number
+  length: number,
+  boardSize: BoardSize = GRID_SIZE
 ): number[] | null {
   const { x, y, direction } = placement
   if (
@@ -63,24 +65,24 @@ export function getShipCells(
     !Number.isInteger(y) ||
     !Number.isInteger(length) ||
     length < 1 ||
-    length > GRID_SIZE ||
+    length > boardSize ||
     (direction !== "horizontal" && direction !== "vertical")
   )
     return null
-  if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) return null
+  if (x < 0 || y < 0 || x >= boardSize || y >= boardSize) return null
 
   if (direction === "horizontal") {
-    if (x + length > GRID_SIZE) return null
+    if (x + length > boardSize) return null
     const cells: number[] = []
     for (let i = 0; i < length; i++) {
-      cells.push(toCell(x + i, y))
+      cells.push(toCell(x + i, y, boardSize))
     }
     return cells
   } else {
-    if (y + length > GRID_SIZE) return null
+    if (y + length > boardSize) return null
     const cells: number[] = []
     for (let i = 0; i < length; i++) {
-      cells.push(toCell(x, y + i))
+      cells.push(toCell(x, y + i, boardSize))
     }
     return cells
   }
@@ -88,7 +90,8 @@ export function getShipCells(
 
 export function validateFleet(
   ships: ShipPlacement[],
-  shipCount = 5
+  shipCount = 5,
+  boardSize: BoardSize = GRID_SIZE
 ): {
   valid: boolean
   error?: string
@@ -115,11 +118,11 @@ export function validateFleet(
       return { valid: false, error: `Thiếu cấu hình cho ${def.name}` }
     }
 
-    const cells = getShipCells(ship, def.length)
+    const cells = getShipCells(ship, def.length, boardSize)
     if (!cells) {
       return {
         valid: false,
-        error: `${def.name} (dài ${def.length}) nằm vượt ra ngoài bàn cờ 10x10`,
+        error: `${def.name} (dài ${def.length}) nằm vượt ra ngoài bàn cờ ${boardSize}x${boardSize}`,
       }
     }
 
@@ -137,7 +140,7 @@ export function validateFleet(
   return { valid: true }
 }
 
-export function generateRandomFleet(shipCount = 5): ShipPlacement[] {
+export function generateRandomFleet(shipCount = 5, boardSize: BoardSize = GRID_SIZE): ShipPlacement[] {
   if (!Number.isInteger(shipCount) || shipCount < 2 || shipCount > 5)
     throw new Error("INVALID_FLEET")
   const result: ShipPlacement[] = []
@@ -152,14 +155,14 @@ export function generateRandomFleet(shipCount = 5): ShipPlacement[] {
       const direction: ShipDirection =
         Math.random() > 0.5 ? "horizontal" : "vertical"
       const maxX =
-        direction === "horizontal" ? GRID_SIZE - shipDef.length : GRID_SIZE - 1
+        direction === "horizontal" ? boardSize - shipDef.length : boardSize - 1
       const maxY =
-        direction === "vertical" ? GRID_SIZE - shipDef.length : GRID_SIZE - 1
+        direction === "vertical" ? boardSize - shipDef.length : boardSize - 1
 
       const x = Math.floor(Math.random() * (maxX + 1))
       const y = Math.floor(Math.random() * (maxY + 1))
 
-      const cells = getShipCells({ x, y, direction }, shipDef.length)
+      const cells = getShipCells({ x, y, direction }, shipDef.length, boardSize)
       if (!cells) continue
 
       const hasOverlap = cells.some((c) => occupied.has(c))
@@ -172,17 +175,17 @@ export function generateRandomFleet(shipCount = 5): ShipPlacement[] {
 
     if (!placed) {
       // Fallback: restart if collision loop got trapped
-      return generateRandomFleet(shipCount)
+      return generateRandomFleet(shipCount, boardSize)
     }
   }
 
   return result
 }
 
-export function buildPlacedShips(placements: ShipPlacement[]): PlacedShip[] {
+export function buildPlacedShips(placements: ShipPlacement[], boardSize: BoardSize = GRID_SIZE): PlacedShip[] {
   return placements.map((p, idx) => {
     const def = STANDARD_SHIPS[idx]
-    const cells = getShipCells(p, def.length) ?? []
+    const cells = getShipCells(p, def.length, boardSize) ?? []
     return {
       ...p,
       id: def.id,
@@ -248,13 +251,14 @@ export function getGridStatusMap({
   return map
 }
 
-export const COLUMN_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
-export const ROW_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+export const COLUMN_LABELS = "ABCDEFGHIJKL".split("")
+export const ROW_LABELS = Array.from({ length: 12 }, (_, index) => String(index + 1))
 
 /** Only build sprites for public ships, or for a board the viewer may inspect. */
 export function getBoardShipSprites(
   ships: BoardShip[],
-  reveal: boolean
+  reveal: boolean,
+  boardSize: BoardSize = GRID_SIZE
 ): (PlacedShip & { isSunk: boolean })[] {
   const definitions = [...STANDARD_SHIPS]
   return ships.flatMap((ship) => {
@@ -266,10 +270,10 @@ export function getBoardShipSprites(
     const isSunk = ship.cells.every((cell) => ship.hits.includes(cell))
     if (!reveal && !isSunk) return []
     const cells = [...ship.cells].sort((a, b) => a - b)
-    const { x, y } = toCoords(cells[0])
+    const { x, y } = toCoords(cells[0], boardSize)
     const direction: ShipDirection =
       cells[1] - cells[0] === 1 ? "horizontal" : "vertical"
-    const expected = getShipCells({ x, y, direction }, definition.length)
+    const expected = getShipCells({ x, y, direction }, definition.length, boardSize)
     if (!expected || expected.some((cell, index) => cell !== cells[index]))
       return []
     return [{ ...definition, x, y, direction, cells, isSunk }]
@@ -279,7 +283,8 @@ export function getBoardShipSprites(
 /** Recover the private fleet supplied by the server, including on reconnect. */
 export function restoreFleet(
   ships: BoardShip[],
-  shipCount = 5
+  shipCount = 5,
+  boardSize: BoardSize = GRID_SIZE
 ): ShipPlacement[] | null {
   if (
     !Number.isInteger(shipCount) ||
@@ -297,12 +302,12 @@ export function restoreFleet(
     if (index < 0) return null
     const [ship] = remaining.splice(index, 1)
     const cells = [...ship.cells].sort((a, b) => a - b)
-    const { x, y } = toCoords(cells[0])
+    const { x, y } = toCoords(cells[0], boardSize)
     const direction = cells[1] - cells[0] === 1 ? "horizontal" : "vertical"
     const placement: ShipPlacement = { x, y, direction }
-    const expected = getShipCells(placement, definition.length)
+    const expected = getShipCells(placement, definition.length, boardSize)
     if (!expected || expected.some((cell, i) => cell !== cells[i])) return null
     placements.push(placement)
   }
-  return validateFleet(placements, shipCount).valid ? placements : null
+  return validateFleet(placements, shipCount, boardSize).valid ? placements : null
 }

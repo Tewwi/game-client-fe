@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import type { BoardSize } from "./types"
 import styles from "./battleship.module.css"
 
 const frameCount = 10
@@ -63,13 +64,14 @@ function loadFrames(): Promise<HTMLCanvasElement[]> {
 interface BattleshipExplosionProps {
   id: number
   cell: number
+  boardSize: BoardSize
   onComplete: (id: number) => void
 }
 
-export function BattleshipExplosion({ id, cell, onComplete }: BattleshipExplosionProps) {
+export function BattleshipExplosion({ id, cell, boardSize, onComplete }: BattleshipExplosionProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const x = cell % 10
-  const y = Math.floor(cell / 10)
+  const x = cell % boardSize
+  const y = Math.floor(cell / boardSize)
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

@@ -1,4 +1,5 @@
 export type ShipDirection = "horizontal" | "vertical"
+export type BoardSize = 8 | 10 | 12
 
 export type ShipDefinition = {
   id: string
@@ -76,6 +77,7 @@ export type TournamentState = {
 
 export type RoomSnapshot = {
   shipCount?: number
+  boardSize?: BoardSize
   code: string
   phase: RoomPhase
   selfId: string
@@ -104,6 +106,7 @@ export type BattleshipSession = {
 
 export type BattleshipRoomConfig = {
   shipCount: number
+  boardSize: BoardSize
   turnTimeSeconds: number | null
   mode: "classic" | "tournament"
   matchStartMode: "manualReady" | "automatic"

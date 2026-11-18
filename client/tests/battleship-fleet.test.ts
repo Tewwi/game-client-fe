@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
   COLUMN_LABELS,
-  GRID_SIZE,
   ROW_LABELS,
   STANDARD_SHIPS,
   generateRandomFleet,
@@ -93,8 +92,23 @@ describe("battleship fleet utils", () => {
     expect(toCoords(99)).toEqual({ x: 9, y: 9 })
     expect(toCoords(54)).toEqual({ x: 4, y: 5 })
 
-    expect(COLUMN_LABELS.length).toBe(GRID_SIZE)
-    expect(ROW_LABELS.length).toBe(GRID_SIZE)
+    expect(COLUMN_LABELS.length).toBe(12)
+    expect(ROW_LABELS.length).toBe(12)
+  })
+
+  it("uses each room board size for placement and restored ships", () => {
+    for (const boardSize of [8, 10, 12] as const) {
+      const fleet = generateRandomFleet(5, boardSize)
+      expect(validateFleet(fleet, 5, boardSize).valid).toBe(true)
+      const ships = fleet.map((placement, index) => ({
+        cells: getShipCells(placement, STANDARD_SHIPS[index].length, boardSize)!,
+        hits: [],
+      }))
+      expect(restoreFleet(ships, 5, boardSize)).toEqual(fleet)
+      expect(toCell(boardSize - 1, boardSize - 1, boardSize)).toBe(boardSize ** 2 - 1)
+      expect(toCoords(boardSize ** 2 - 1, boardSize)).toEqual({ x: boardSize - 1, y: boardSize - 1 })
+      expect(getShipCells({ x: boardSize - 4, y: boardSize - 1, direction: "horizontal" }, 5, boardSize)).toBeNull()
+    }
   })
 
   it("calculates ship cell spans properly for horizontal and vertical directions", () => {

@@ -3,7 +3,7 @@
 import { Fragment } from "react"
 import { BattleshipExplosion } from "./BattleshipExplosion"
 import { BattleshipShipPiece } from "./BattleshipShipPiece"
-import type { PlacedShip } from "./types"
+import type { BoardSize, PlacedShip } from "./types"
 import {
   COLUMN_LABELS,
   ROW_LABELS,
@@ -13,6 +13,7 @@ import {
 import styles from "./battleship.module.css"
 
 interface BattleshipGridProps {
+  boardSize?: BoardSize
   label: string
   cells: Map<number, CellDisplayStatus>
   ships?: (PlacedShip & { isSunk?: boolean })[]
@@ -37,6 +38,7 @@ const descriptions: Record<CellDisplayStatus, string> = {
 const completeExplosion = () => {}
 
 export function BattleshipGrid({
+  boardSize = 10,
   label,
   cells,
   ships = [],
@@ -52,21 +54,22 @@ export function BattleshipGrid({
   return (
     <div
       className={styles.gridBoard}
+      style={{ gridTemplateColumns: `20px repeat(${boardSize}, minmax(0, 1fr))`, gridTemplateRows: `20px repeat(${boardSize}, minmax(0, 1fr))` }}
       role="group"
       aria-label={label}
       onMouseLeave={() => onPreview?.(null)}
     >
       <span />
-      {COLUMN_LABELS.map((column) => (
+      {COLUMN_LABELS.slice(0, boardSize).map((column) => (
         <span key={column} className={styles.coordLabel}>
           {column}
         </span>
       ))}
-      {ROW_LABELS.map((row, y) => (
+      {ROW_LABELS.slice(0, boardSize).map((row, y) => (
         <Fragment key={row}>
           <span className={styles.coordLabel}>{row}</span>
-          {COLUMN_LABELS.map((column, x) => {
-            const cell = toCell(x, y)
+          {COLUMN_LABELS.slice(0, boardSize).map((column, x) => {
+            const cell = toCell(x, y, boardSize)
             const status = cells.get(cell) ?? "empty"
             const selected = selectedCells.includes(cell)
             const previewed = preview?.cells.includes(cell)
@@ -122,7 +125,7 @@ export function BattleshipGrid({
           })}
         </Fragment>
       ))}
-      <div className={styles.shipLayer} aria-hidden="true">
+      <div className={styles.shipLayer} aria-hidden="true" style={{ gridTemplateColumns: `20px repeat(${boardSize}, minmax(0, 1fr))`, gridTemplateRows: `20px repeat(${boardSize}, minmax(0, 1fr))` }}>
         {ships.map((ship) => (
           <BattleshipShipPiece
             key={ship.id}
@@ -138,12 +141,13 @@ export function BattleshipGrid({
           />
         ))}
       </div>
-      <div className={styles.explosionLayer} aria-hidden="true">
+      <div className={styles.explosionLayer} aria-hidden="true" style={{ gridTemplateColumns: `20px repeat(${boardSize}, minmax(0, 1fr))`, gridTemplateRows: `20px repeat(${boardSize}, minmax(0, 1fr))` }}>
         {explosions.map((explosion) => (
           <BattleshipExplosion
             key={explosion.id}
             id={explosion.id}
             cell={explosion.cell}
+            boardSize={boardSize}
             onComplete={onExplosionComplete ?? completeExplosion}
           />
         ))}

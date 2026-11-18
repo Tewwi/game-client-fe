@@ -11,10 +11,11 @@ import {
   toCell,
   toCoords,
 } from "./fleet-utils"
-import type { PlayerBoard, RoomMember, ShotRecord } from "./types"
+import type { BoardSize, PlayerBoard, RoomMember, ShotRecord } from "./types"
 import styles from "./battleship.module.css"
 
 interface BattleshipBattleBoardProps {
+  boardSize: BoardSize
   shipCount: number
   mySeat: 0 | 1 | null
   turnSeat: 0 | 1 | null
@@ -30,6 +31,7 @@ interface BattleshipBattleBoardProps {
 }
 
 export function BattleshipBattleBoard({
+  boardSize,
   shipCount,
   mySeat,
   turnSeat,
@@ -108,7 +110,7 @@ export function BattleshipBattleBoard({
     !enemyShots.some((shot) => shot.cell === selection.cell)
       ? selection.cell
       : null
-  const targetCoords = target === null ? null : toCoords(target)
+  const targetCoords = target === null ? null : toCoords(target, boardSize)
   const targetLabel = targetCoords
     ? `${COLUMN_LABELS[targetCoords.x]}${targetCoords.y + 1}`
     : null
@@ -200,12 +202,13 @@ export function BattleshipBattleBoard({
             )}
           </div>
           <BattleshipGrid
+            boardSize={boardSize}
             label={`Vùng biển ${enemyPlayer?.name ?? "đối thủ"}`}
             cells={enemyMap}
             isLoser={winnerSeat != null && winnerSeat !== enemySeat}
             explosions={explosions.filter((explosion) => explosion.seat === enemySeat)}
             onExplosionComplete={removeExplosion}
-            ships={getBoardShipSprites(boards[enemySeat].ships, isFinished)}
+            ships={getBoardShipSprites(boards[enemySeat].ships, isFinished, boardSize)}
             selectedCells={canFire && target !== null ? [target] : []}
             disabled={!canFire}
             onSelect={
@@ -214,7 +217,7 @@ export function BattleshipBattleBoard({
                 : (x, y) => {
                     if (canFire)
                       setSelection({
-                        cell: toCell(x, y),
+                        cell: toCell(x, y, boardSize),
                         shotCount: shots.length,
                       })
                   }
@@ -258,6 +261,7 @@ export function BattleshipBattleBoard({
             <ShieldIcon className="size-5" />
           </div>
           <BattleshipGrid
+            boardSize={boardSize}
             label={`Vùng biển ${friendlyPlayer?.name ?? "của bạn"}`}
             cells={friendlyMap}
             isLoser={winnerSeat != null && winnerSeat !== friendlySeat}
@@ -265,7 +269,8 @@ export function BattleshipBattleBoard({
             onExplosionComplete={removeExplosion}
             ships={getBoardShipSprites(
               boards[friendlySeat].ships,
-              !isSpectator || isFinished
+              !isSpectator || isFinished,
+              boardSize
             )}
           />
           <p className={styles.hint}>
@@ -306,7 +311,7 @@ export function BattleshipBattleBoard({
               .slice(-6)
               .reverse()
               .map((shot, index) => {
-                const coordinates = toCoords(shot.cell)
+                const coordinates = toCoords(shot.cell, boardSize)
                 return (
                   <li key={`${shot.by}-${shot.cell}-${shot.at}`}>
                     <span className={styles.shotNumber}>

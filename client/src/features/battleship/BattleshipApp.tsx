@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useBattleshipSocket } from "./use-battleship-socket"
 import { BattleshipGrid } from "./BattleshipGrid"
-import type { MemberRole } from "./types"
+import type { BoardSize, MemberRole } from "./types"
 import { getBoardShipSprites, type CellDisplayStatus } from "./fleet-utils"
 import styles from "./battleship.module.css"
 
@@ -29,6 +29,7 @@ export function BattleshipApp() {
   const [mode, setMode] = useState<"classic" | "tournament">("classic")
   const [turnTime, setTurnTime] = useState(60)
   const [shipCount, setShipCount] = useState(5)
+  const [boardSize, setBoardSize] = useState<BoardSize>(10)
   const [busy, setBusy] = useState<"create" | "join" | null>(null)
   const busyRef = useRef(false)
   const preview = new Map<number, CellDisplayStatus>([
@@ -68,6 +69,7 @@ export function BattleshipApp() {
           ? await command.create(name.trim(), {
               mode,
               shipCount,
+              boardSize,
               turnTimeSeconds: turnTime,
               matchStartMode: "manualReady",
             })
@@ -100,7 +102,7 @@ export function BattleshipApp() {
               Đọc vị đối thủ. Khai hỏa.
             </p>
             <p className={styles.introCopy}>
-              Một vùng biển 10 × 10, từ 2 đến 5 con tàu bí mật. Bạn sẽ tìm ra
+              Một vùng biển từ 8 × 8 đến 12 × 12, từ 2 đến 5 con tàu bí mật. Bạn sẽ tìm ra
               hạm đội đối phương trước khi họ tìm thấy bạn?
             </p>
             <div className={styles.previewBoard}>
@@ -187,6 +189,21 @@ export function BattleshipApp() {
                         onClick={() => setShipCount(count)}
                       >
                         {count} tàu
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset disabled={Boolean(busy)}>
+                  <legend>Kích thước bản đồ</legend>
+                  <div className={styles.segmented}>
+                    {([8, 10, 12] as const).map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        aria-pressed={boardSize === size}
+                        onClick={() => setBoardSize(size)}
+                      >
+                        {size} × {size}
                       </button>
                     ))}
                   </div>
