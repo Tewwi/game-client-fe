@@ -721,6 +721,42 @@ button.gridCell:enabled:hover {
   pointer-events: none;
   z-index: 1;
 }
+.explosionLayer {
+  position: absolute;
+  inset: 7px;
+  display: grid;
+  grid-template-columns: 20px repeat(10, minmax(0, 1fr));
+  grid-template-rows: 20px repeat(10, minmax(0, 1fr));
+  gap: 2px;
+  pointer-events: none;
+  z-index: 3;
+}
+.explosion {
+  width: 230%;
+  height: 230%;
+  max-width: none;
+  place-self: center;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.losingOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: rgba(12, 29, 40, 0.88);
+  color: #fff;
+  text-align: center;
+}
+.losingOverlay strong {
+  padding: 0 12px;
+  font-size: clamp(1.5rem, 5vw, 3.5rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 10px #000;
+}
 .boardShip {
   min-width: 0;
   min-height: 0;
@@ -778,48 +814,6 @@ button.gridCell:enabled:hover {
   font-size: 0.75rem;
   line-height: 1.6;
 }
-.turnBanner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--sea);
-  border-radius: 12px;
-  padding: 18px 20px;
-  background: var(--surface);
-}
-.turnBanner strong {
-  display: block;
-  font-size: 1.05rem;
-}
-.turnBanner p {
-  font-size: 0.8rem;
-  color: var(--muted-ink);
-  margin-top: 4px;
-}
-.myTurnActive {
-  background: var(--sea-soft);
-  border-color: var(--sea);
-}
-.turnSignal {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: var(--sea);
-  color: var(--surface);
-}
-.turnSignal::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--sea);
-  border-radius: inherit;
-  animation: turnPing 850ms ease-out 3;
-}
 .activeTargetBoard {
   border-color: var(--sea);
   box-shadow: 0 0 0 2px var(--sea-soft);
@@ -842,16 +836,6 @@ button.gridCell:enabled:hover {
   flex-shrink: 0;
   border-radius: 50%;
   background: currentColor;
-}
-@keyframes turnPing {
-  from {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  to {
-    transform: scale(1.65);
-    opacity: 0;
-  }
 }
 .battleGridsContainer {
   display: grid;
@@ -1166,11 +1150,8 @@ button.gridCell:enabled:hover {
   .shipLayer {
     inset: 4px;
   }
-  .turnBanner {
-    padding: 14px;
-  }
-  .turnBanner strong {
-    font-size: 1rem;
+  .explosionLayer {
+    inset: 4px;
   }
   .fireControl {
     padding: 0 4px;

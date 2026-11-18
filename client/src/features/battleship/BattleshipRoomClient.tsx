@@ -322,6 +322,7 @@ export function BattleshipRoomClient({ code }: { code: string }) {
                 onFire={(x, y) => runAction(() => command.fire(x, y))}
                 busy={disabled}
                 isFinished={snapshot.phase === "finished"}
+                winnerId={snapshot.winner}
                 isPaused={snapshot.phase === "paused"}
               />
             )}

@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { CrosshairIcon, ShieldIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { BattleshipGrid } from "./BattleshipGrid"
@@ -25,6 +25,7 @@ interface BattleshipBattleBoardProps {
   onFire: (x: number, y: number) => Promise<boolean>
   busy: boolean
   isFinished?: boolean
+  winnerId?: string | null
   isPaused?: boolean
 }
 
@@ -39,6 +40,7 @@ export function BattleshipBattleBoard({
   onFire,
   busy,
   isFinished = false,
+  winnerId = null,
   isPaused = false,
 }: BattleshipBattleBoardProps) {
   const [selection, setSelection] = useState<{
@@ -46,6 +48,10 @@ export function BattleshipBattleBoard({
     shotCount: number
   } | null>(null)
   const firingRef = useRef(false)
+  const seenShotCount = useRef(shots.length)
+  const [explosions, setExplosions] = useState<
+    { id: number; cell: number; seat: 0 | 1 }[]
+  >([])
   const friendlySeat = mySeat ?? 0
   const enemySeat = friendlySeat === 0 ? 1 : 0
   const turnTab =
@@ -74,6 +80,9 @@ export function BattleshipBattleBoard({
   const mobileTab = turnChanged ? turnTab : selectedTab.tab
   const friendlyPlayer = members.find((member) => member.seat === friendlySeat)
   const enemyPlayer = members.find((member) => member.seat === enemySeat)
+  const winnerSeat = isFinished
+    ? members.find((member) => member.id === winnerId)?.seat
+    : null
   const friendlyShots = shots.filter((shot) => shot.by === enemyPlayer?.id)
   const enemyShots = shots.filter((shot) => shot.by === friendlyPlayer?.id)
   const friendlyMap = getGridStatusMap({
@@ -103,23 +112,6 @@ export function BattleshipBattleBoard({
   const targetLabel = targetCoords
     ? `${COLUMN_LABELS[targetCoords.x]}${targetCoords.y + 1}`
     : null
-  const activePlayer = members.find((member) => member.seat === turnSeat)
-  const lastShot = shots.at(-1)
-  const earnedExtraShot =
-    isMyTurn && lastShot?.by === friendlyPlayer?.id && lastShot?.hit
-  const turnMessage = isFinished
-    ? "Trận đấu đã kết thúc"
-    : isPaused
-      ? "Trận đấu đang tạm dừng"
-      : isSpectator
-        ? `Lượt của ${activePlayer?.name ?? "người chơi"}`
-        : isMyTurn
-          ? earnedExtraShot
-            ? lastShot.sunk
-              ? "Chìm tàu! Bạn được bắn tiếp"
-              : "Bắn trúng! Bạn được bắn tiếp"
-            : "Đến lượt bạn khai hỏa"
-          : `Chờ ${enemyPlayer?.name ?? "đối thủ"} khai hỏa`
   const fire = async () => {
     if (!canFire || !targetCoords || firingRef.current) return
     firingRef.current = true
@@ -130,40 +122,42 @@ export function BattleshipBattleBoard({
     }
   }
 
+  const removeExplosion = useCallback((id: number) => {
+    setExplosions((current) => current.filter((explosion) => explosion.id !== id))
+  }, [])
+
+  useEffect(() => {
+    const previousCount = seenShotCount.current
+    seenShotCount.current = shots.length
+    if (shots.length < previousCount) {
+      setExplosions([])
+      return
+    }
+
+    const newHits = shots.slice(previousCount).flatMap((shot, index) => {
+      if (!shot.hit) return []
+      const shooter = members.find((member) => member.id === shot.by)
+      if (shooter?.seat === null || shooter?.seat === undefined) return []
+      return [{
+        id: previousCount + index,
+        cell: shot.cell,
+        seat: (shooter.seat === 0 ? 1 : 0) as 0 | 1,
+      }]
+    })
+    if (newHits.length === 0) return
+
+    setExplosions((current) => [...current, ...newHits])
+    const lastHit = newHits.at(-1)!
+    setSelectedTab({
+      turnSeat,
+      mySeat,
+      isSpectator,
+      tab: lastHit.seat === friendlySeat ? "friendly" : "enemy",
+    })
+  }, [shots, members, turnSeat, mySeat, isSpectator, friendlySeat])
+
   return (
     <section className={styles.tacticalWrapper} aria-label="Trận hải chiến">
-      <div
-        className={`${styles.turnBanner} ${isMyTurn ? styles.myTurnActive : ""}`}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {isMyTurn ? (
-          <span
-            key={`turn-${shots.length}`}
-            className={styles.turnSignal}
-            aria-hidden="true"
-          >
-            <CrosshairIcon className="size-6" />
-          </span>
-        ) : (
-          <ShieldIcon className="size-6 shrink-0" />
-        )}
-        <div>
-          <strong>{turnMessage}</strong>
-          <p>
-            {isPaused
-              ? "Chờ kết nối của người chơi được khôi phục."
-              : isFinished
-                ? "Xem lại bàn chơi và nhật ký bên dưới."
-                : isSpectator
-                  ? "Bạn đang theo dõi trận đấu. Vị trí tàu chưa lộ được giữ kín."
-                  : isMyTurn
-                    ? "Chọn ô rồi nhấn Khai hỏa. Bắn trúng được bắn tiếp, bắn trượt sẽ đổi lượt."
-                    : "Bạn có thể xem lại các phát bắn trong lúc chờ."}
-          </p>
-        </div>
-      </div>
       <div
         className={styles.mobileTabs}
         role="group"
@@ -208,6 +202,9 @@ export function BattleshipBattleBoard({
           <BattleshipGrid
             label={`Vùng biển ${enemyPlayer?.name ?? "đối thủ"}`}
             cells={enemyMap}
+            isLoser={winnerSeat != null && winnerSeat !== enemySeat}
+            explosions={explosions.filter((explosion) => explosion.seat === enemySeat)}
+            onExplosionComplete={removeExplosion}
             ships={getBoardShipSprites(boards[enemySeat].ships, isFinished)}
             selectedCells={canFire && target !== null ? [target] : []}
             disabled={!canFire}
@@ -263,6 +260,9 @@ export function BattleshipBattleBoard({
           <BattleshipGrid
             label={`Vùng biển ${friendlyPlayer?.name ?? "của bạn"}`}
             cells={friendlyMap}
+            isLoser={winnerSeat != null && winnerSeat !== friendlySeat}
+            explosions={explosions.filter((explosion) => explosion.seat === friendlySeat)}
+            onExplosionComplete={removeExplosion}
             ships={getBoardShipSprites(
               boards[friendlySeat].ships,
               !isSpectator || isFinished

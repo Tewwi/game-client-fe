@@ -1,6 +1,7 @@
 "use client"
 
 import { Fragment } from "react"
+import { BattleshipExplosion } from "./BattleshipExplosion"
 import { BattleshipShipPiece } from "./BattleshipShipPiece"
 import type { PlacedShip } from "./types"
 import {
@@ -20,6 +21,9 @@ interface BattleshipGridProps {
   disabled?: boolean
   onSelect?: (x: number, y: number) => void
   onPreview?: (position: { x: number; y: number } | null) => void
+  explosions?: { id: number; cell: number }[]
+  onExplosionComplete?: (id: number) => void
+  isLoser?: boolean
 }
 
 const descriptions: Record<CellDisplayStatus, string> = {
@@ -30,6 +34,8 @@ const descriptions: Record<CellDisplayStatus, string> = {
   sunk: "tàu đã chìm",
 }
 
+const completeExplosion = () => {}
+
 export function BattleshipGrid({
   label,
   cells,
@@ -39,6 +45,9 @@ export function BattleshipGrid({
   disabled,
   onSelect,
   onPreview,
+  explosions = [],
+  onExplosionComplete,
+  isLoser = false,
 }: BattleshipGridProps) {
   return (
     <div
@@ -129,6 +138,21 @@ export function BattleshipGrid({
           />
         ))}
       </div>
+      <div className={styles.explosionLayer} aria-hidden="true">
+        {explosions.map((explosion) => (
+          <BattleshipExplosion
+            key={explosion.id}
+            id={explosion.id}
+            cell={explosion.cell}
+            onComplete={onExplosionComplete ?? completeExplosion}
+          />
+        ))}
+      </div>
+      {isLoser && (
+        <div className={styles.losingOverlay}>
+          <strong>THUA CUỘC</strong>
+        </div>
+      )}
     </div>
   )
 }
