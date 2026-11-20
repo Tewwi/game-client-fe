@@ -241,6 +241,8 @@ export function BattleshipRoomClient({ code }: { code: string }) {
                 mySeat={mySeat}
                 turnSeat={snapshot.turn}
                 boards={snapshot.boards}
+                boardSize={snapshot.boardSize}
+                revealShipsToSpectators={snapshot.revealShipsToSpectators}
                 shots={snapshot.shots}
                 members={snapshot.members}
                 isSpectator={isSpectator}

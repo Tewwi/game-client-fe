@@ -5,8 +5,7 @@ import { CrosshairIcon, FlameIcon, ShieldIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
-  COLUMN_LABELS,
-  ROW_LABELS,
+  GRID_SIZE,
   getGridStatusMap,
   toCell,
   toCoords,
@@ -18,6 +17,8 @@ interface BattleshipBattleBoardProps {
   mySeat: 0 | 1 | null
   turnSeat: 0 | 1 | null
   boards: [PlayerBoard, PlayerBoard]
+  boardSize?: number
+  revealShipsToSpectators?: boolean
   shots: ShotRecord[]
   members: RoomMember[]
   isSpectator: boolean
@@ -30,6 +31,8 @@ export function BattleshipBattleBoard({
   mySeat,
   turnSeat,
   boards,
+  boardSize = GRID_SIZE,
+  revealShipsToSpectators = false,
   shots,
   members,
   isSpectator,
@@ -39,7 +42,19 @@ export function BattleshipBattleBoard({
 }: BattleshipBattleBoardProps) {
   const [mobileTab, setMobileTab] = useState<"enemy" | "friendly">("enemy")
 
-  const isMyTurn = !isFinished && mySeat !== null && turnSeat === mySeat
+  const isMyTurn =
+    !isFinished && !isSpectator && mySeat !== null && turnSeat === mySeat
+  const showBothFleets =
+    isFinished || (mySeat === null && revealShipsToSpectators)
+  const columnLabels = Array.from({ length: boardSize }, (_, index) =>
+    String.fromCharCode(65 + index)
+  )
+  const rowLabels = Array.from({ length: boardSize }, (_, index) => index + 1)
+  const gridTracks = `24px repeat(${boardSize}, minmax(0, 1fr))`
+  const gridStyle = {
+    gridTemplateColumns: gridTracks,
+    gridTemplateRows: gridTracks,
+  }
   const enemySeat: 0 | 1 = mySeat === 0 ? 1 : 0
 
   // Boards
@@ -76,9 +91,9 @@ export function BattleshipBattleBoard({
     return getGridStatusMap({
       ships: enemyBoard?.ships ?? [],
       shots: enemyIncomingShots,
-      isEnemyGrid: !isFinished, // If finished, fog of war is lifted
+      isEnemyGrid: !showBothFleets,
     })
-  }, [enemyBoard, enemyIncomingShots, isFinished])
+  }, [enemyBoard, enemyIncomingShots, showBothFleets])
 
   const alreadyShotCells = useMemo(() => {
     const set = new Set<number>()
@@ -88,7 +103,7 @@ export function BattleshipBattleBoard({
 
   const handleCellClick = async (x: number, y: number) => {
     if (isFinished || isSpectator || !isMyTurn || busy) return
-    const cell = toCell(x, y)
+    const cell = toCell(x, y, boardSize)
     if (alreadyShotCells.has(cell)) {
       toast.error("Tọa độ này đã được bắn trước đó!")
       return
@@ -135,20 +150,28 @@ export function BattleshipBattleBoard({
         <Button
           size="sm"
           variant={mobileTab === "enemy" ? "default" : "ghost"}
+          aria-pressed={mobileTab === "enemy"}
           onClick={() => setMobileTab("enemy")}
-          className="flex-1 text-xs gap-1.5"
+          className="min-w-0 flex-1 text-xs gap-1.5"
         >
           <CrosshairIcon className="size-3.5" />
-          Radar mục tiêu đối thủ
+          <span className="truncate">
+            {isSpectator ? (enemyPlayer?.name ?? "Bên 2") : "Radar mục tiêu đối thủ"}
+          </span>
         </Button>
         <Button
           size="sm"
           variant={mobileTab === "friendly" ? "default" : "ghost"}
+          aria-pressed={mobileTab === "friendly"}
           onClick={() => setMobileTab("friendly")}
-          className="flex-1 text-xs gap-1.5"
+          className="min-w-0 flex-1 text-xs gap-1.5"
         >
           <ShieldIcon className="size-3.5" />
-          Hạm đội phòng thủ của ta
+          <span className="truncate">
+            {isSpectator
+              ? (friendlyPlayer?.name ?? "Bên 1")
+              : "Hạm đội phòng thủ của ta"}
+          </span>
         </Button>
       </div>
 
@@ -156,36 +179,42 @@ export function BattleshipBattleBoard({
       <div className={styles.battleGridsContainer}>
         {/* ENEMY TARGET RADAR (Left or Mobile Selected) */}
         <div
-          className={`
-            ${styles.radarCard} ${styles.enemyCard}
-            ${mobileTab === "enemy" ? "block" : "hidden lg:flex"}
-          `}
+          className={`${styles.radarCard} ${styles.enemyCard}`}
+          data-mobile-active={mobileTab === "enemy"}
         >
           <div className={styles.cardHeader}>
             <div className={styles.cardTitle}>
               <CrosshairIcon className="size-4 text-orange-400" />
               <span>
-                Radar ngắm bắn đối thủ ({enemyPlayer?.name ?? "Đối thủ"})
+                {isSpectator
+                  ? (enemyPlayer?.name ?? "Bên 2")
+                  : `Radar ngắm bắn đối thủ (${enemyPlayer?.name ?? "Đối thủ"})`}
               </span>
             </div>
-            <span className="text-xs font-mono text-orange-400">
-              {isMyTurn ? "SẴN SÀNG KHAI HỎA" : "ĐANG CHỜ"}
-            </span>
+            {(!isSpectator || showBothFleets) && (
+              <span className="shrink-0 text-xs font-mono text-orange-400">
+                {isSpectator
+                  ? `${enemyBoard.ships.length} TÀU CHIẾN`
+                  : isMyTurn
+                    ? "SẴN SÀNG KHAI HỎA"
+                    : "ĐANG CHỜ"}
+              </span>
+            )}
           </div>
 
-          <div className={styles.gridBoard}>
+          <div className={styles.gridBoard} style={gridStyle}>
             <div className={styles.coordLabel} />
-            {COLUMN_LABELS.map((col) => (
+            {columnLabels.map((col) => (
               <div key={col} className={styles.coordLabel}>
                 {col}
               </div>
             ))}
 
-            {ROW_LABELS.map((row, y) => (
+            {rowLabels.map((row, y) => (
               <div key={`enemy-row-${row}`} style={{ display: "contents" }}>
                 <div className={styles.coordLabel}>{row}</div>
-                {COLUMN_LABELS.map((col, x) => {
-                  const cell = toCell(x, y)
+                {columnLabels.map((col, x) => {
+                  const cell = toCell(x, y, boardSize)
                   const status = enemyCellMap.get(cell) || "empty"
                   const alreadyShot = alreadyShotCells.has(cell)
                   const canFire =
@@ -245,36 +274,38 @@ export function BattleshipBattleBoard({
 
         {/* FRIENDLY DEFENSE GRID (Right or Mobile Selected) */}
         <div
-          className={`
-            ${styles.radarCard}
-            ${mobileTab === "friendly" ? "block" : "hidden lg:flex"}
-          `}
+          className={styles.radarCard}
+          data-mobile-active={mobileTab === "friendly"}
         >
           <div className={styles.cardHeader}>
             <div className={styles.cardTitle}>
               <ShieldIcon className="size-4 text-cyan-400" />
               <span>
-                Hạm đội phòng thủ ({friendlyPlayer?.name ?? "Bạn"})
+                {isSpectator
+                  ? (friendlyPlayer?.name ?? "Bên 1")
+                  : `Hạm đội phòng thủ (${friendlyPlayer?.name ?? "Bạn"})`}
               </span>
             </div>
-            <span className="text-xs font-mono text-cyan-400">
-              {friendlyBoard?.ships?.length ?? 5} TÀU CHIẾN
-            </span>
+            {(!isSpectator || showBothFleets) && (
+              <span className="shrink-0 text-xs font-mono text-cyan-400">
+                {friendlyBoard.ships.length} TÀU CHIẾN
+              </span>
+            )}
           </div>
 
-          <div className={styles.gridBoard}>
+          <div className={styles.gridBoard} style={gridStyle}>
             <div className={styles.coordLabel} />
-            {COLUMN_LABELS.map((col) => (
+            {columnLabels.map((col) => (
               <div key={col} className={styles.coordLabel}>
                 {col}
               </div>
             ))}
 
-            {ROW_LABELS.map((row, y) => (
+            {rowLabels.map((row, y) => (
               <div key={`friend-row-${row}`} style={{ display: "contents" }}>
                 <div className={styles.coordLabel}>{row}</div>
-                {COLUMN_LABELS.map((col, x) => {
-                  const cell = toCell(x, y)
+                {columnLabels.map((col, x) => {
+                  const cell = toCell(x, y, boardSize)
                   const status = friendlyCellMap.get(cell) || "empty"
 
                   let cellClass = `${styles.gridCell}`
@@ -307,9 +338,11 @@ export function BattleshipBattleBoard({
             ))}
           </div>
 
-          <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-            <span>Theo dõi các đợt oanh tạc của đối phương</span>
-          </div>
+          {!isSpectator && (
+            <div className="pt-1 text-xs text-muted-foreground">
+              Theo dõi các đợt oanh tạc của đối phương
+            </div>
+          )}
         </div>
       </div>
 
@@ -328,8 +361,8 @@ export function BattleshipBattleBoard({
             .reverse()
             .map((shot, idx) => {
               const shooter = members.find((m) => m.id === shot.by)?.name ?? "Thủy thủ"
-              const coords = toCoords(shot.cell)
-              const coordStr = `${COLUMN_LABELS[coords.x]}${ROW_LABELS[coords.y]}`
+              const coords = toCoords(shot.cell, boardSize)
+              const coordStr = `${columnLabels[coords.x]}${rowLabels[coords.y]}`
               return (
                 <div key={idx} className={styles.combatFeedItem}>
                   <span>[{new Date(shot.at).toLocaleTimeString()}]</span>

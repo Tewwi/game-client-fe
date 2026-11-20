@@ -43,6 +43,12 @@
   opacity: 0.8;
 }
 
+@media (width < 1024px) {
+  .radarCard[data-mobile-active="false"] {
+    display: none;
+  }
+}
+
 .enemyCard::before {
   background: linear-gradient(90deg, #f97316, #ef4444);
 }

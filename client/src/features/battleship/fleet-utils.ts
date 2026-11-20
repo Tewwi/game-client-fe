@@ -42,14 +42,17 @@ export const STANDARD_SHIPS: ShipDefinition[] = [
   },
 ]
 
-export function toCell(x: number, y: number): number {
-  return y * GRID_SIZE + x
+export function toCell(x: number, y: number, boardSize = GRID_SIZE): number {
+  return y * boardSize + x
 }
 
-export function toCoords(cell: number): { x: number; y: number } {
+export function toCoords(
+  cell: number,
+  boardSize = GRID_SIZE
+): { x: number; y: number } {
   return {
-    x: cell % GRID_SIZE,
-    y: Math.floor(cell / GRID_SIZE),
+    x: cell % boardSize,
+    y: Math.floor(cell / boardSize),
   }
 }
 

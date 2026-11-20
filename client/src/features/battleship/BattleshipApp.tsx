@@ -15,6 +15,7 @@ import { GameEntryLayout } from "@/components/entry/GameEntryLayout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { useBattleshipSocket } from "./use-battleship-socket"
 import type { BattleshipRoomConfig, MemberRole } from "./types"
 
@@ -28,6 +29,7 @@ export function BattleshipApp() {
   const [role, setRole] = useState<MemberRole>("contestant")
   const [mode, setMode] = useState<"classic" | "tournament">("classic")
   const [turnTime, setTurnTime] = useState<number>(60)
+  const [revealShipsToSpectators, setRevealShipsToSpectators] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const handleCreate = async () => {
@@ -40,6 +42,7 @@ export function BattleshipApp() {
       mode,
       turnTimeSeconds: turnTime,
       matchStartMode: "manualReady",
+      revealShipsToSpectators,
     }
     const res = await command.create(name, config)
     setBusy(false)
@@ -200,6 +203,30 @@ export function BattleshipApp() {
                         </Button>
                       ))}
                     </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <Label
+                        id="reveal-ships-to-spectators-label"
+                        htmlFor="reveal-ships-to-spectators"
+                      >
+                        Cho người xem thấy tàu hai bên
+                      </Label>
+                      <p
+                        id="reveal-ships-to-spectators-description"
+                        className="text-xs text-muted-foreground"
+                      >
+                        Áp dụng khi trận bắt đầu, kể cả với thí sinh đang chờ lượt.
+                      </p>
+                    </div>
+                    <Switch
+                      id="reveal-ships-to-spectators"
+                      aria-labelledby="reveal-ships-to-spectators-label"
+                      aria-describedby="reveal-ships-to-spectators-description"
+                      checked={revealShipsToSpectators}
+                      onCheckedChange={setRevealShipsToSpectators}
+                      disabled={busy}
+                    />
                   </div>
                 </div>
 

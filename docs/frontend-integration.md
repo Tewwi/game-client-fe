@@ -81,7 +81,8 @@ socket.emit(
     config: {
       turnTimeSeconds: 60, // 15..300 giây (hoặc null nếu không giới hạn)
       mode: "classic", // "classic" | "tournament"
-      matchStartMode: "manualReady" // "manualReady" | "automatic" (chỉ có tác dụng với tournament)
+      matchStartMode: "manualReady", // "manualReady" | "automatic" (chỉ có tác dụng với tournament)
+      revealShipsToSpectators: true // Mặc định false, áp dụng cho cả hai chế độ
     }
   },
   (res: Ack<{ code: string; participantId: string }>) => {
@@ -271,7 +272,7 @@ interface RoomSnapshot {
   code: string;
   phase: "lobby" | "preparing" | "playing" | "paused" | "finished" | "closed";
   selfId: string;       // ID của chính socket client này
-  seat: 0 | 1 | null;   // Ghế hiện tại của client: 0, 1 hoặc null (khán giả)
+  seat: 0 | 1 | null;   // null cho khán giả và thí sinh ngoài trận hiện tại
   hostId: string;       // ID của chủ phòng
   members: {
     id: string;
@@ -296,6 +297,7 @@ interface RoomSnapshot {
   turn: 0 | 1 | null;    // Ghế của người đang tới lượt bắn
   turnDeadline: string | null;   // Thời hạn hết lượt (ISO Date)
   turnTimeSeconds: number | null;
+  revealShipsToSpectators: boolean;
   mode: "classic" | "tournament";
   tournament: TournamentState | null;
   winner: string | null;         // participantId người chiến thắng
@@ -307,7 +309,7 @@ interface RoomSnapshot {
 ```
 
 > **Bảo mật Fog-of-War (Sương mù chiến tranh):**
-> Trong suốt trận đấu (`phase !== "finished"`), server **ẩn toàn bộ tàu chưa chìm của đối phương** trong `boards`. Client chỉ nhìn thấy tàu của chính mình và những tàu đối thủ đã bị bắn chìm hoàn toàn. Khi trận kết thúc (`phase === "finished"`), toàn bộ bàn cờ của cả hai bên mới được mở.
+> Trong trận, người đang thi đấu nhận toàn bộ tàu của mình và các tàu đã chìm của đối thủ. Khi bật `revealShipsToSpectators`, khán giả và thí sinh chờ lượt (`seat === null`) nhận toàn bộ tàu hai bên ở pha `playing` và `paused`. Với tùy chọn tắt, họ chỉ nhận các tàu đã chìm cho tới khi phòng chuyển sang `finished`.
 
 ### 4.2. `room:closed` — Phòng đã bị đóng
 ```ts

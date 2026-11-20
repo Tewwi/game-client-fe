@@ -91,6 +91,8 @@ export type RoomSnapshot = {
   turn: 0 | 1 | null
   turnDeadline: string | null
   turnTimeSeconds: number | null
+  boardSize?: 8 | 10 | 12
+  revealShipsToSpectators?: boolean
   mode: "classic" | "tournament"
   tournament: TournamentState | null
   winner: string | null
@@ -110,4 +112,5 @@ export type BattleshipRoomConfig = {
   turnTimeSeconds: number | null
   mode: "classic" | "tournament"
   matchStartMode: "manualReady" | "automatic"
+  revealShipsToSpectators: boolean
 }
