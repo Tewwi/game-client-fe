@@ -1,399 +1,286 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import {
-  CheckCircle2Icon,
-  DicesIcon,
-  RotateCwIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { CheckIcon, DicesIcon, RotateCwIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { BattleshipGrid } from "./BattleshipGrid"
+import { BattleshipShipPiece } from "./BattleshipShipPiece"
 import {
   COLUMN_LABELS,
-  ROW_LABELS,
   STANDARD_SHIPS,
   generateRandomFleet,
   getShipCells,
-  toCell,
+  restoreFleet,
   validateFleet,
+  type CellDisplayStatus,
 } from "./fleet-utils"
-import type { ShipDefinition, ShipDirection, ShipPlacement } from "./types"
-import { BattleshipShipPiece } from "./BattleshipShipPiece"
+import type { BoardShip, BoardSize, ShipDirection, ShipPlacement } from "./types"
 import styles from "./battleship.module.css"
 
 interface BattleshipPlacementBoardProps {
-  onSaveFleet: (ships: ShipPlacement[]) => Promise<boolean>
-  onSetReady: () => Promise<boolean>
+  boardSize: BoardSize
+  shipCount: number
+  initialShips: BoardShip[]
+  onConfirmFleet: (ships: ShipPlacement[]) => Promise<boolean>
   isReady: boolean
-  hasPlaced: boolean
   busy: boolean
 }
 
 export function BattleshipPlacementBoard({
-  onSaveFleet,
-  onSetReady,
+  boardSize,
+  shipCount,
+  initialShips,
+  onConfirmFleet,
   isReady,
-  hasPlaced,
   busy,
 }: BattleshipPlacementBoardProps) {
-  const [placements, setPlacements] = useState<(ShipPlacement | null)[]>([
-    null,
-    null,
-    null,
-    null,
-    null,
-  ])
-  const [selectedShipIndex, setSelectedShipIndex] = useState<number>(0)
-  const [direction, setDirection] = useState<ShipDirection>("horizontal")
-  const [hoverCoord, setHoverCoord] = useState<{ x: number; y: number } | null>(
-    null
+  const fleet = STANDARD_SHIPS.slice(0, shipCount)
+  const [placements, setPlacements] = useState<(ShipPlacement | null)[]>(
+    () => restoreFleet(initialShips, shipCount, boardSize) ?? fleet.map(() => null)
   )
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [direction, setDirection] = useState<ShipDirection>("horizontal")
+  const [hover, setHover] = useState<{ x: number; y: number } | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const submitRef = useRef(false)
+  const locked = isReady || busy || submitting
+  const selectedShip = STANDARD_SHIPS[selectedIndex]
+  const placedCount = placements.filter(Boolean).length
+  const cells = new Map<number, CellDisplayStatus>()
+  const occupied = new Set<number>()
+  const visibleShips = placements.flatMap((placement, index) =>
+    placement
+      ? [
+          {
+            ...STANDARD_SHIPS[index],
+            ...placement,
+            cells: getShipCells(placement, STANDARD_SHIPS[index].length, boardSize) ?? [],
+          },
+        ]
+      : []
+  )
+  placements.forEach((placement, index) => {
+    if (!placement) return
+    getShipCells(placement, STANDARD_SHIPS[index].length, boardSize)?.forEach((cell) => {
+      cells.set(cell, "ship")
+      if (index !== selectedIndex) occupied.add(cell)
+    })
+  })
+  const selectedCells = placements[selectedIndex]
+    ? (getShipCells(placements[selectedIndex]!, selectedShip.length, boardSize) ?? [])
+    : []
+  const previewCells = hover
+    ? getShipCells({ ...hover, direction }, selectedShip.length, boardSize)
+    : null
+  const preview =
+    hover && !locked
+      ? {
+          cells: previewCells ?? [hover.y * boardSize + hover.x],
+          valid: Boolean(
+            previewCells && previewCells.every((cell) => !occupied.has(cell))
+          ),
+        }
+      : null
 
-  // Hotkey R to rotate direction
+  const rotate = () => {
+    if (!locked)
+      setDirection((value) =>
+        value === "horizontal" ? "vertical" : "horizontal"
+      )
+  }
+  const selectShip = (index: number) => {
+    if (locked) return
+    setSelectedIndex(index)
+    setHover(null)
+    if (placements[index]) setDirection(placements[index]!.direction)
+  }
+  const place = (x: number, y: number) => {
+    if (locked) return
+    const span = getShipCells({ x, y, direction }, selectedShip.length, boardSize)
+    if (!span) {
+      toast.error("Tàu vượt mép bàn. Chọn ô khác hoặc xoay tàu.")
+      return
+    }
+    if (span.some((cell) => occupied.has(cell))) {
+      toast.error("Vị trí này chồng lên tàu khác.")
+      return
+    }
+    const next = [...placements]
+    next[selectedIndex] = { x, y, direction }
+    setPlacements(next)
+    const nextIndex = next.findIndex((placement) => !placement)
+    if (nextIndex >= 0) setSelectedIndex(nextIndex)
+    setHover(null)
+  }
+  const confirm = async () => {
+    if (
+      locked ||
+      submitRef.current ||
+      !placements.every(
+        (placement): placement is ShipPlacement => placement !== null
+      )
+    )
+      return
+    const validation = validateFleet(placements, shipCount, boardSize)
+    if (!validation.valid) {
+      toast.error(validation.error)
+      return
+    }
+    submitRef.current = true
+    setSubmitting(true)
+    try {
+      await onConfirmFleet(placements)
+    } finally {
+      submitRef.current = false
+      setSubmitting(false)
+    }
+  }
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "r" || e.key === "R") {
-        setDirection((prev) =>
-          prev === "horizontal" ? "vertical" : "horizontal"
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (
+        locked ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        target?.closest("input, textarea, select, [contenteditable='true']")
+      )
+        return
+      if (event.key.toLowerCase() === "r") {
+        event.preventDefault()
+        setDirection((value) =>
+          value === "horizontal" ? "vertical" : "horizontal"
         )
       }
     }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [])
-
-  // Auto initialize with random fleet if empty
-  const handleRandomize = () => {
-    const randomFleet = generateRandomFleet()
-    setPlacements(randomFleet)
-    toast.success("Đã xếp hạm đội ngẫu nhiên")
-  }
-
-  const handleReset = () => {
-    setPlacements([null, null, null, null, null])
-    setSelectedShipIndex(0)
-  }
-
-  const currentShipDef: ShipDefinition | undefined =
-    STANDARD_SHIPS[selectedShipIndex]
-
-  // Calculate occupied cells by already placed ships (excluding currently selected ship if re-placing)
-  const occupiedCells = useMemo(() => {
-    const occupied = new Set<number>()
-
-    placements.forEach((p, idx) => {
-      if (!p || idx === selectedShipIndex) return
-      const def = STANDARD_SHIPS[idx]
-      const cells = getShipCells(p, def.length)
-      if (cells) {
-        cells.forEach((c) => {
-          occupied.add(c)
-        })
-      }
-    })
-
-    return occupied
-  }, [placements, selectedShipIndex])
-
-  // Hover preview cells
-  const hoverState = useMemo(() => {
-    if (!hoverCoord || !currentShipDef || isReady) return null
-    const cells = getShipCells(
-      { x: hoverCoord.x, y: hoverCoord.y, direction },
-      currentShipDef.length
-    )
-    if (!cells) return { cells: [], valid: false }
-
-    const collides = cells.some((c) => occupiedCells.has(c))
-    return {
-      cells,
-      valid: !collides,
-    }
-  }, [hoverCoord, currentShipDef, direction, occupiedCells, isReady])
-
-  const handleCellClick = (x: number, y: number) => {
-    if (isReady || busy) return
-    if (!currentShipDef) return
-
-    const cells = getShipCells(
-      { x, y, direction },
-      currentShipDef.length
-    )
-    if (!cells) {
-      toast.error("Vượt ra ngoài biên bàn cờ 10x10")
-      return
-    }
-
-    const collides = cells.some((c) => occupiedCells.has(c))
-    if (collides) {
-      toast.error("Không được đặt đè lên vị trí tàu khác")
-      return
-    }
-
-    const nextPlacements = [...placements]
-    nextPlacements[selectedShipIndex] = { x, y, direction }
-    setPlacements(nextPlacements)
-
-    // Automatically select next unplaced ship
-    const nextUnplaced = nextPlacements.findIndex((p, idx) => !p && idx !== selectedShipIndex)
-    if (nextUnplaced !== -1) {
-      setSelectedShipIndex(nextUnplaced)
-    }
-  }
-
-  const allPlaced = placements.every((p): p is ShipPlacement => p !== null)
-  const validation = allPlaced ? validateFleet(placements) : { valid: false }
-
-  const handleConfirmFleet = async () => {
-    if (!allPlaced || !validation.valid) {
-      toast.error(validation.error || "Chưa đặt đủ 5 tàu chiến")
-      return
-    }
-    const ok = await onSaveFleet(placements)
-    if (ok) {
-      toast.success("Đã chốt vị trí hạm đội thành công!")
-    }
-  }
-
-  const handleReadyToggle = async () => {
-    if (!hasPlaced) {
-      toast.error("Bạn cần bấm 'Lưu đội hình' trước khi Sẵn sàng")
-      return
-    }
-    await onSetReady()
-  }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [locked])
 
   return (
-    <div className={styles.tacticalWrapper}>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: 10x10 Placement Grid */}
-        <div className="lg:col-span-7 flex flex-col items-center">
-          <div className={styles.radarCard} style={{ width: "100%", maxWidth: "520px" }}>
-            <div className={styles.cardHeader}>
-              <div className={styles.cardTitle}>
-                <span className="text-cyan-400">⚓</span>
-                <span>Bàn dàn quân Hải chiến (10x10)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setDirection((d) =>
-                      d === "horizontal" ? "vertical" : "horizontal"
-                    )
-                  }
-                  disabled={isReady}
-                  title="Nhấn phím R để xoay nhanh"
-                  className="gap-1.5 text-xs h-8"
-                >
-                  <RotateCwIcon className="size-3.5" />
-                  <span>
-                    Hướng: {direction === "horizontal" ? "Ngang" : "Dọc"} (R)
-                  </span>
-                </Button>
-              </div>
-            </div>
-
-            {/* Grid */}
-            <div
-              className={styles.gridBoard}
-              onMouseLeave={() => setHoverCoord(null)}
-            >
-              {/* Corner */}
-              <div className={styles.coordLabel} />
-              {/* Columns A-J */}
-              {COLUMN_LABELS.map((col) => (
-                <div key={col} className={styles.coordLabel}>
-                  {col}
-                </div>
-              ))}
-
-              {/* Rows 1-10 */}
-              {ROW_LABELS.map((row, y) => (
-                <div key={`row-${row}`} style={{ display: "contents" }}>
-                  <div className={styles.coordLabel}>{row}</div>
-                  {COLUMN_LABELS.map((col, x) => {
-                    const cell = toCell(x, y)
-                    const isOccupied = occupiedCells.has(cell)
-                    const isHovered = hoverState?.cells.includes(cell)
-                    const isValidHover = hoverState?.valid
-                    const isCurrentShipCell =
-                      placements[selectedShipIndex] &&
-                      getShipCells(
-                        placements[selectedShipIndex]!,
-                        STANDARD_SHIPS[selectedShipIndex].length
-                      )?.includes(cell)
-
-                    let cellClass = styles.gridCell
-                    if (isCurrentShipCell) {
-                      cellClass += ` ${styles.cellFriendlyShip} ${styles.selected}`
-                    } else if (isOccupied) {
-                      cellClass += ` ${styles.cellFriendlyShip}`
-                    }
-
-                    if (isHovered) {
-                      cellClass += isValidHover
-                        ? ` ${styles.placementGridHoverValid}`
-                        : ` ${styles.placementGridHoverInvalid}`
-                    }
-
-                    return (
-                      <button
-                        key={`${x}-${y}`}
-                        type="button"
-                        onClick={() => handleCellClick(x, y)}
-                        onMouseEnter={() => setHoverCoord({ x, y })}
-                        disabled={isReady}
-                        className={cellClass}
-                        aria-label={`Ô ${col}${row}`}
-                      />
-                    )
-                  })}
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-              <span>Rê chuột để xem vùng đặt, nhấp để chốt tàu.</span>
-              <span>Phím tắt: [R] xoay hướng</span>
-            </div>
-          </div>
+    <section className={styles.tacticalWrapper} aria-label="Xếp hạm đội">
+      <div className={styles.sectionHeading}>
+        <div>
+          <h2>{isReady ? "Hạm đội đã sẵn sàng" : "Bố trí hạm đội của bạn"}</h2>
+          <p>
+            {isReady
+              ? "Chờ đối thủ hoàn tất đội hình để bắt đầu."
+              : "Chọn một tàu, chọn hướng rồi chạm vào ô đầu tàu."}
+          </p>
         </div>
-
-        {/* Right Column: Fleet Dock & Controls */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
-          <div className={styles.placementDock}>
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm tracking-wide text-foreground">
-                Hạm đội chiến hạm (5 tàu)
-              </h3>
-              <div className="flex gap-1.5">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleRandomize}
-                  disabled={isReady || busy}
-                  className="gap-1 text-xs h-7 px-2"
-                >
-                  <DicesIcon className="size-3 text-cyan-400" />
-                  Xếp ngẫu nhiên
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={handleReset}
-                  disabled={isReady || busy}
-                  className="text-xs h-7 px-2 text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2Icon className="size-3" />
-                  Đặt lại
-                </Button>
-              </div>
-            </div>
-
-            {/* Ship list */}
-            <div className="flex flex-col gap-2">
-              {STANDARD_SHIPS.map((ship, idx) => {
-                const placement = placements[idx]
-                const isSelected = selectedShipIndex === idx
-                return (
-                  <div
-                    key={ship.id}
-                    onClick={() => !isReady && setSelectedShipIndex(idx)}
-                    className={`
-                      p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between
-                      ${
-                        isSelected
-                          ? "border-cyan-500 bg-cyan-950/30"
-                          : "border-border/60 hover:border-cyan-500/50 bg-background/40"
-                      }
-                    `}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-14 h-8 relative flex items-center justify-center">
-                        <BattleshipShipPiece
-                          ship={ship}
-                          direction="horizontal"
-                          className="w-full h-full"
-                        />
-                      </div>
-                      <div>
-                        <div className="text-xs font-semibold text-foreground">
-                          {ship.name}
-                        </div>
-                        <div className="text-[11px] text-muted-foreground">
-                          {ship.length} ô ·{" "}
-                          {placement
-                            ? `Đã đặt tại ${COLUMN_LABELS[placement.x]}${
-                                ROW_LABELS[placement.y]
-                              } (${
-                                placement.direction === "horizontal"
-                                  ? "Ngang"
-                                  : "Dọc"
-                              })`
-                            : "Chưa đặt"}
-                        </div>
-                      </div>
-                    </div>
-                    <div>
-                      {placement ? (
-                        <CheckCircle2Icon className="size-4 text-emerald-400" />
-                      ) : (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono">
-                          Trống
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
-            {/* Confirmation actions */}
-            <div className="pt-2 flex flex-col gap-2">
-              {!hasPlaced ? (
-                <Button
-                  onClick={() => void handleConfirmFleet()}
-                  disabled={!allPlaced || !validation.valid || busy}
-                  className="w-full font-bold bg-cyan-600 hover:bg-cyan-500 text-white"
-                >
-                  {allPlaced ? "Chốt vị trí hạm đội" : "Hãy đặt đủ 5 tàu"}
-                </Button>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/40 text-emerald-300 text-xs">
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <CheckCircle2Icon className="size-4 text-emerald-400" />
-                      Đã lưu hạm đội lên máy chủ
-                    </span>
-                    <button
-                      type="button"
-                      disabled={isReady || busy}
-                      onClick={() => handleConfirmFleet()}
-                      className="underline text-emerald-400 hover:text-emerald-200"
-                    >
-                      Đổi lại
-                    </button>
-                  </div>
-                  <Button
-                    onClick={() => void handleReadyToggle()}
-                    disabled={busy || isReady}
-                    className={`w-full font-bold text-white ${
-                      isReady
-                        ? "bg-emerald-600 hover:bg-emerald-600 cursor-default"
-                        : "bg-primary hover:bg-primary/90"
-                    }`}
-                  >
-                    {isReady ? "Đã sẵn sàng chiến đấu (Chờ đối thủ...)" : "Sẵn sàng ra trận"}
-                  </Button>
-                </div>
-              )}
-            </div>
+        <span className={styles.pill}>
+          {placedCount}/{shipCount} tàu đã đặt
+        </span>
+      </div>
+      <div className={styles.placementLayout}>
+        <div className={styles.radarCard}>
+          <div className={styles.cardHeader}>
+            <strong>Vùng biển của bạn</strong>
+            <span>{boardSize} × {boardSize} ô</span>
           </div>
+          <BattleshipGrid
+            boardSize={boardSize}
+            label="Bàn xếp tàu"
+            cells={cells}
+            ships={visibleShips}
+            selectedCells={isReady ? [] : selectedCells}
+            preview={preview}
+            disabled={locked}
+            onSelect={place}
+            onPreview={setHover}
+          />
+          <p className={styles.hint}>
+            {isReady
+              ? "Vị trí tàu chỉ hiển thị với bạn."
+              : `${selectedShip.name}: ${selectedShip.length} ô. Tàu có thể đặt sát nhau, không được chồng ô.`}
+          </p>
+        </div>
+        <div className={styles.placementDock}>
+          <div className={styles.toolbar}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={locked}
+              onClick={() => {
+                setPlacements(generateRandomFleet(shipCount, boardSize))
+                setHover(null)
+              }}
+            >
+              <DicesIcon className="size-4" />
+              Xếp ngẫu nhiên
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={locked}
+              onClick={() => {
+                setPlacements(fleet.map(() => null))
+                setSelectedIndex(0)
+                setHover(null)
+              }}
+            >
+              <Trash2Icon className="size-4" />
+              Xóa
+            </Button>
+          </div>
+          <div className={styles.fleetList}>
+            {fleet.map((ship, index) => {
+              const placement = placements[index]
+              return (
+                <button
+                  type="button"
+                  key={ship.id}
+                  disabled={locked}
+                  aria-pressed={selectedIndex === index}
+                  className={`${styles.fleetItem} ${selectedIndex === index ? styles.fleetSelected : ""}`}
+                  onClick={() => selectShip(index)}
+                >
+                  <BattleshipShipPiece
+                    ship={ship}
+                    className={styles.fleetThumbnail}
+                  />
+                  <span className={styles.fleetText}>
+                    <strong>{ship.name}</strong>
+                    <small>
+                      {ship.length} ô ·{" "}
+                      {placement
+                        ? `${COLUMN_LABELS[placement.x]}${placement.y + 1}, ${placement.direction === "horizontal" ? "ngang" : "dọc"}`
+                        : "Chưa đặt"}
+                    </small>
+                  </span>
+                  {placement && <CheckIcon className="size-4 shrink-0" />}
+                </button>
+              )
+            })}
+          </div>
+          <Button variant="outline" disabled={locked} onClick={rotate}>
+            <RotateCwIcon className="size-4" />
+            {direction === "horizontal" ? "Hướng ngang" : "Hướng dọc"}
+            <kbd className={styles.key}>R</kbd>
+          </Button>
+          <Button
+            className={styles.primaryButton}
+            disabled={locked || placedCount !== shipCount}
+            onClick={() => void confirm()}
+          >
+            {isReady
+              ? "Đã sẵn sàng"
+              : submitting
+                ? "Đang lưu đội hình…"
+                : "Bắt đầu trận đấu"}
+          </Button>
+          <p className={styles.hint} role="status">
+            {isReady
+              ? "Trận đấu tự bắt đầu khi cả hai sẵn sàng."
+              : placedCount < shipCount
+                ? `Đặt thêm ${shipCount - placedCount} tàu để sẵn sàng.`
+                : "Bạn vẫn có thể chọn lại từng tàu để đổi vị trí trước khi sẵn sàng."}
+          </p>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

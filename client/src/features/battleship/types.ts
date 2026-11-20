@@ -1,4 +1,5 @@
 export type ShipDirection = "horizontal" | "vertical"
+export type BoardSize = 8 | 10 | 12
 
 export type ShipDefinition = {
   id: string
@@ -26,12 +27,7 @@ export type BattleshipAck<T = Record<string, never>> =
   | { ok: false; error: { code: string; message: string } }
 
 export type RoomPhase =
-  | "lobby"
-  | "preparing"
-  | "playing"
-  | "paused"
-  | "finished"
-  | "closed"
+  "lobby" | "preparing" | "playing" | "paused" | "finished" | "closed"
 
 export type MemberRole = "contestant" | "spectator"
 
@@ -80,6 +76,8 @@ export type TournamentState = {
 }
 
 export type RoomSnapshot = {
+  shipCount?: number
+  boardSize?: BoardSize
   code: string
   phase: RoomPhase
   selfId: string
@@ -91,7 +89,6 @@ export type RoomSnapshot = {
   turn: 0 | 1 | null
   turnDeadline: string | null
   turnTimeSeconds: number | null
-  boardSize?: 8 | 10 | 12
   revealShipsToSpectators?: boolean
   mode: "classic" | "tournament"
   tournament: TournamentState | null
@@ -109,6 +106,8 @@ export type BattleshipSession = {
 }
 
 export type BattleshipRoomConfig = {
+  shipCount: number
+  boardSize: BoardSize
   turnTimeSeconds: number | null
   mode: "classic" | "tournament"
   matchStartMode: "manualReady" | "automatic"

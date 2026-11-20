@@ -1,389 +1,355 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { CrosshairIcon, FlameIcon, ShieldIcon } from "lucide-react"
-import { toast } from "sonner"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { CrosshairIcon, ShieldIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { BattleshipGrid } from "./BattleshipGrid"
 import {
-  GRID_SIZE,
+  COLUMN_LABELS,
   getGridStatusMap,
+  getBoardShipSprites,
   toCell,
   toCoords,
 } from "./fleet-utils"
-import type { PlayerBoard, RoomMember, ShotRecord } from "./types"
+import type { BoardSize, PlayerBoard, RoomMember, ShotRecord } from "./types"
 import styles from "./battleship.module.css"
 
 interface BattleshipBattleBoardProps {
+  boardSize: BoardSize
+  shipCount: number
   mySeat: 0 | 1 | null
   turnSeat: 0 | 1 | null
   boards: [PlayerBoard, PlayerBoard]
-  boardSize?: number
-  revealShipsToSpectators?: boolean
   shots: ShotRecord[]
   members: RoomMember[]
   isSpectator: boolean
+  revealShipsToSpectators?: boolean
   onFire: (x: number, y: number) => Promise<boolean>
   busy: boolean
   isFinished?: boolean
+  winnerId?: string | null
+  isPaused?: boolean
 }
 
 export function BattleshipBattleBoard({
+  boardSize,
+  shipCount,
   mySeat,
   turnSeat,
   boards,
-  boardSize = GRID_SIZE,
-  revealShipsToSpectators = false,
   shots,
   members,
   isSpectator,
+  revealShipsToSpectators = false,
   onFire,
   busy,
   isFinished = false,
+  winnerId = null,
+  isPaused = false,
 }: BattleshipBattleBoardProps) {
-  const [mobileTab, setMobileTab] = useState<"enemy" | "friendly">("enemy")
-
-  const isMyTurn =
-    !isFinished && !isSpectator && mySeat !== null && turnSeat === mySeat
+  const [selection, setSelection] = useState<{
+    cell: number
+    shotCount: number
+  } | null>(null)
+  const firingRef = useRef(false)
+  const seenShotCount = useRef(shots.length)
+  const [explosions, setExplosions] = useState<
+    { id: number; cell: number; seat: 0 | 1 }[]
+  >([])
+  const friendlySeat = mySeat ?? 0
+  const enemySeat = friendlySeat === 0 ? 1 : 0
   const showBothFleets =
     isFinished || (mySeat === null && revealShipsToSpectators)
-  const columnLabels = Array.from({ length: boardSize }, (_, index) =>
-    String.fromCharCode(65 + index)
-  )
-  const rowLabels = Array.from({ length: boardSize }, (_, index) => index + 1)
-  const gridTracks = `24px repeat(${boardSize}, minmax(0, 1fr))`
-  const gridStyle = {
-    gridTemplateColumns: gridTracks,
-    gridTemplateRows: gridTracks,
+  const showFriendlyFleet = !isSpectator || showBothFleets
+  const turnTab =
+    turnSeat === null
+      ? "enemy"
+      : isSpectator
+        ? turnSeat === friendlySeat
+          ? "friendly"
+          : "enemy"
+        : turnSeat === mySeat
+          ? "enemy"
+          : "friendly"
+  const [selectedTab, setSelectedTab] = useState({
+    turnSeat,
+    mySeat,
+    isSpectator,
+    tab: turnTab,
+  })
+  const turnChanged =
+    selectedTab.turnSeat !== turnSeat ||
+    selectedTab.mySeat !== mySeat ||
+    selectedTab.isSpectator !== isSpectator
+  if (turnChanged) {
+    setSelectedTab({ turnSeat, mySeat, isSpectator, tab: turnTab })
   }
-  const enemySeat: 0 | 1 = mySeat === 0 ? 1 : 0
+  const mobileTab = turnChanged ? turnTab : selectedTab.tab
+  const friendlyPlayer = members.find((member) => member.seat === friendlySeat)
+  const enemyPlayer = members.find((member) => member.seat === enemySeat)
+  const winnerSeat = isFinished
+    ? members.find((member) => member.id === winnerId)?.seat
+    : null
+  const friendlyShots = shots.filter((shot) => shot.by === enemyPlayer?.id)
+  const enemyShots = shots.filter((shot) => shot.by === friendlyPlayer?.id)
+  const friendlyMap = getGridStatusMap({
+    ships: boards[friendlySeat].ships,
+    shots: friendlyShots,
+    isEnemyGrid: !showFriendlyFleet,
+  })
+  const enemyMap = getGridStatusMap({
+    ships: boards[enemySeat].ships,
+    shots: enemyShots,
+    isEnemyGrid: !showBothFleets,
+  })
+  const isMyTurn =
+    !isSpectator &&
+    mySeat !== null &&
+    turnSeat === mySeat &&
+    !isFinished &&
+    !isPaused
+  const canFire = isMyTurn && !busy
+  const target =
+    selection &&
+    selection.shotCount === shots.length &&
+    !enemyShots.some((shot) => shot.cell === selection.cell)
+      ? selection.cell
+      : null
+  const targetCoords = target === null ? null : toCoords(target, boardSize)
+  const targetLabel = targetCoords
+    ? `${COLUMN_LABELS[targetCoords.x]}${targetCoords.y + 1}`
+    : null
+  const fire = async () => {
+    if (!canFire || !targetCoords || firingRef.current) return
+    firingRef.current = true
+    try {
+      if (await onFire(targetCoords.x, targetCoords.y)) setSelection(null)
+    } finally {
+      firingRef.current = false
+    }
+  }
 
-  // Boards
-  const friendlyBoard = mySeat !== null ? boards[mySeat] : boards[0]
-  const enemyBoard = mySeat !== null ? boards[enemySeat] : boards[1]
+  const removeExplosion = useCallback((id: number) => {
+    setExplosions((current) => current.filter((explosion) => explosion.id !== id))
+  }, [])
 
-  const friendlyPlayer = members.find((m) => m.seat === (mySeat ?? 0))
-  const enemyPlayer = members.find(
-    (m) => m.seat === (mySeat !== null ? enemySeat : 1)
-  )
-
-  // Shots directed at friendly board (by enemy)
-  const friendlyIncomingShots = useMemo(() => {
-    if (!friendlyPlayer) return []
-    return shots.filter((s) => s.by !== friendlyPlayer.id)
-  }, [shots, friendlyPlayer])
-
-  // Shots directed at enemy board (by me / seat 0)
-  const enemyIncomingShots = useMemo(() => {
-    if (!enemyPlayer) return []
-    return shots.filter((s) => s.by !== enemyPlayer.id)
-  }, [shots, enemyPlayer])
-
-  // Map cell statuses
-  const friendlyCellMap = useMemo(() => {
-    return getGridStatusMap({
-      ships: friendlyBoard?.ships ?? [],
-      shots: friendlyIncomingShots,
-      isEnemyGrid: false,
-    })
-  }, [friendlyBoard, friendlyIncomingShots])
-
-  const enemyCellMap = useMemo(() => {
-    return getGridStatusMap({
-      ships: enemyBoard?.ships ?? [],
-      shots: enemyIncomingShots,
-      isEnemyGrid: !showBothFleets,
-    })
-  }, [enemyBoard, enemyIncomingShots, showBothFleets])
-
-  const alreadyShotCells = useMemo(() => {
-    const set = new Set<number>()
-    enemyIncomingShots.forEach((s) => set.add(s.cell))
-    return set
-  }, [enemyIncomingShots])
-
-  const handleCellClick = async (x: number, y: number) => {
-    if (isFinished || isSpectator || !isMyTurn || busy) return
-    const cell = toCell(x, y, boardSize)
-    if (alreadyShotCells.has(cell)) {
-      toast.error("Tọa độ này đã được bắn trước đó!")
+  useEffect(() => {
+    const previousCount = seenShotCount.current
+    seenShotCount.current = shots.length
+    if (shots.length < previousCount) {
+      setExplosions([])
       return
     }
 
-    await onFire(x, y)
-  }
+    const newHits = shots.slice(previousCount).flatMap((shot, index) => {
+      if (!shot.hit) return []
+      const shooter = members.find((member) => member.id === shot.by)
+      if (shooter?.seat === null || shooter?.seat === undefined) return []
+      return [{
+        id: previousCount + index,
+        cell: shot.cell,
+        seat: (shooter.seat === 0 ? 1 : 0) as 0 | 1,
+      }]
+    })
+    if (newHits.length === 0) return
 
-  // Turn announcement message
-  const turnMessage = useMemo(() => {
-    if (isFinished) return "Trận hải chiến đã kết thúc"
-    if (mySeat !== null) {
-      return isMyTurn
-        ? "ĐANG ĐẾN LƯỢT BẠN — CHỌN TỌA ĐỘ VÀ KHAI HỎA!"
-        : "ĐỐI THỦ ĐANG NGẮM BẮN — ĐANG CHỜ PHẢN CÔNG..."
-    }
-    const currentMember = members.find((m) => m.seat === turnSeat)
-    return `ĐANG TỚI LƯỢT: ${currentMember?.name ?? "Người chơi"}`
-  }, [isFinished, mySeat, isMyTurn, turnSeat, members])
+    setExplosions((current) => [...current, ...newHits])
+    const lastHit = newHits.at(-1)!
+    setSelectedTab({
+      turnSeat,
+      mySeat,
+      isSpectator,
+      tab: lastHit.seat === friendlySeat ? "friendly" : "enemy",
+    })
+  }, [shots, members, turnSeat, mySeat, isSpectator, friendlySeat])
 
   return (
-    <div className={styles.tacticalWrapper}>
-      {/* Turn Banner */}
+    <section className={styles.tacticalWrapper} aria-label="Trận hải chiến">
       <div
-        className={`
-          ${styles.turnBanner}
-          ${isMyTurn ? styles.myTurnActive : styles.enemyTurnActive}
-        `}
+        className={styles.mobileTabs}
+        role="group"
+        aria-label="Chọn bàn hiển thị"
       >
-        <div className="flex items-center gap-2.5">
-          {isMyTurn ? (
-            <CrosshairIcon className="size-5 text-cyan-400 animate-spin" />
-          ) : (
-            <ShieldIcon className="size-5 text-amber-400" />
-          )}
-          <span className="font-bold text-sm tracking-wide text-foreground">
-            {turnMessage}
-          </span>
-        </div>
-      </div>
-
-      {/* Mobile Tab Switcher */}
-      <div className="flex lg:hidden gap-2 bg-muted/40 p-1 rounded-xl">
         <Button
-          size="sm"
           variant={mobileTab === "enemy" ? "default" : "ghost"}
+          className={isMyTurn ? styles.myTurnTab : undefined}
           aria-pressed={mobileTab === "enemy"}
-          onClick={() => setMobileTab("enemy")}
-          className="min-w-0 flex-1 text-xs gap-1.5"
+          onClick={() =>
+            setSelectedTab({ turnSeat, mySeat, isSpectator, tab: "enemy" })
+          }
         >
-          <CrosshairIcon className="size-3.5" />
-          <span className="truncate">
-            {isSpectator ? (enemyPlayer?.name ?? "Bên 2") : "Radar mục tiêu đối thủ"}
-          </span>
+          {isSpectator ? (enemyPlayer?.name ?? "Hạm đội 2") : "Biển đối thủ"}
+          {isMyTurn && <span className={styles.turnDot} aria-hidden="true" />}
         </Button>
         <Button
-          size="sm"
           variant={mobileTab === "friendly" ? "default" : "ghost"}
           aria-pressed={mobileTab === "friendly"}
-          onClick={() => setMobileTab("friendly")}
-          className="min-w-0 flex-1 text-xs gap-1.5"
+          onClick={() =>
+            setSelectedTab({ turnSeat, mySeat, isSpectator, tab: "friendly" })
+          }
         >
-          <ShieldIcon className="size-3.5" />
-          <span className="truncate">
-            {isSpectator
-              ? (friendlyPlayer?.name ?? "Bên 1")
-              : "Hạm đội phòng thủ của ta"}
-          </span>
+          {isSpectator ? (friendlyPlayer?.name ?? "Hạm đội 1") : "Biển của bạn"}
         </Button>
       </div>
-
-      {/* Dual Tactical Grids */}
       <div className={styles.battleGridsContainer}>
-        {/* ENEMY TARGET RADAR (Left or Mobile Selected) */}
         <div
-          className={`${styles.radarCard} ${styles.enemyCard}`}
-          data-mobile-active={mobileTab === "enemy"}
+          className={`${styles.radarCard} ${isMyTurn ? styles.activeTargetBoard : ""} ${mobileTab !== "enemy" ? styles.mobileHidden : ""}`}
         >
           <div className={styles.cardHeader}>
-            <div className={styles.cardTitle}>
-              <CrosshairIcon className="size-4 text-orange-400" />
-              <span>
-                {isSpectator
-                  ? (enemyPlayer?.name ?? "Bên 2")
-                  : `Radar ngắm bắn đối thủ (${enemyPlayer?.name ?? "Đối thủ"})`}
-              </span>
+            <div>
+              <h3>{isSpectator ? "Vùng biển hạm đội 2" : "Biển đối thủ"}</h3>
+              <span>{enemyPlayer?.name ?? "Đối thủ"}</span>
             </div>
-            {(!isSpectator || showBothFleets) && (
-              <span className="shrink-0 text-xs font-mono text-orange-400">
-                {isSpectator
-                  ? `${enemyBoard.ships.length} TÀU CHIẾN`
+            {isMyTurn ? (
+              <span className={styles.turnBadge}>Lượt của bạn</span>
+            ) : (
+              <CrosshairIcon className="size-5" />
+            )}
+          </div>
+          <BattleshipGrid
+            boardSize={boardSize}
+            label={`Vùng biển ${enemyPlayer?.name ?? "đối thủ"}`}
+            cells={enemyMap}
+            isLoser={winnerSeat != null && winnerSeat !== enemySeat}
+            explosions={explosions.filter((explosion) => explosion.seat === enemySeat)}
+            onExplosionComplete={removeExplosion}
+            ships={getBoardShipSprites(
+              boards[enemySeat].ships,
+              showBothFleets,
+              boardSize
+            )}
+            selectedCells={canFire && target !== null ? [target] : []}
+            disabled={!canFire}
+            onSelect={
+              isSpectator
+                ? undefined
+                : (x, y) => {
+                    if (canFire)
+                      setSelection({
+                        cell: toCell(x, y, boardSize),
+                        shotCount: shots.length,
+                      })
+                  }
+            }
+          />
+          {!isSpectator && !isFinished && (
+            <div className={styles.fireControl}>
+              <span>
+                {canFire && targetLabel
+                  ? `Mục tiêu ${targetLabel}`
                   : isMyTurn
-                    ? "SẴN SÀNG KHAI HỎA"
-                    : "ĐANG CHỜ"}
+                    ? "Chọn tọa độ để bắn"
+                    : "Chờ đến lượt bạn"}
               </span>
-            )}
-          </div>
-
-          <div className={styles.gridBoard} style={gridStyle}>
-            <div className={styles.coordLabel} />
-            {columnLabels.map((col) => (
-              <div key={col} className={styles.coordLabel}>
-                {col}
-              </div>
-            ))}
-
-            {rowLabels.map((row, y) => (
-              <div key={`enemy-row-${row}`} style={{ display: "contents" }}>
-                <div className={styles.coordLabel}>{row}</div>
-                {columnLabels.map((col, x) => {
-                  const cell = toCell(x, y, boardSize)
-                  const status = enemyCellMap.get(cell) || "empty"
-                  const alreadyShot = alreadyShotCells.has(cell)
-                  const canFire =
-                    isMyTurn && !alreadyShot && !busy && !isFinished
-
-                  let cellClass = `${styles.gridCell}`
-                  if (canFire) cellClass += ` ${styles.interactiveCell}`
-                  if (status === "hit") cellClass += ` ${styles.cellHit}`
-                  if (status === "miss") cellClass += ` ${styles.cellMiss}`
-                  if (status === "sunk") cellClass += ` ${styles.cellSunk}`
-                  if (status === "ship")
-                    cellClass += ` ${styles.cellFriendlyShip}`
-
-                  return (
-                    <button
-                      key={`enemy-${x}-${y}`}
-                      type="button"
-                      onClick={() => handleCellClick(x, y)}
-                      disabled={!canFire}
-                      className={cellClass}
-                      aria-label={`Mục tiêu ${col}${row}`}
-                    >
-                      {status === "hit" && (
-                        <FlameIcon className="size-4 text-red-300 animate-pulse" />
-                      )}
-                      {status === "sunk" && (
-                        <div className="flex flex-col items-center">
-                          <FlameIcon className="size-3.5 text-red-200" />
-                        </div>
-                      )}
-                      {status === "miss" && <div className={styles.missPeg} />}
-                      {status === "ship" && (
-                        <div className="size-2 rounded bg-cyan-400/80" />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block size-2 rounded-full bg-red-500" />
-              Đỏ: Bắn trúng
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block size-2 rounded-full bg-cyan-400" />
-              Xanh: Bắn trượt
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block size-2 rounded-full bg-red-700" />
-              Viền đỏ: Đã chìm
-            </span>
-          </div>
-        </div>
-
-        {/* FRIENDLY DEFENSE GRID (Right or Mobile Selected) */}
-        <div
-          className={styles.radarCard}
-          data-mobile-active={mobileTab === "friendly"}
-        >
-          <div className={styles.cardHeader}>
-            <div className={styles.cardTitle}>
-              <ShieldIcon className="size-4 text-cyan-400" />
-              <span>
-                {isSpectator
-                  ? (friendlyPlayer?.name ?? "Bên 1")
-                  : `Hạm đội phòng thủ (${friendlyPlayer?.name ?? "Bạn"})`}
-              </span>
-            </div>
-            {(!isSpectator || showBothFleets) && (
-              <span className="shrink-0 text-xs font-mono text-cyan-400">
-                {friendlyBoard.ships.length} TÀU CHIẾN
-              </span>
-            )}
-          </div>
-
-          <div className={styles.gridBoard} style={gridStyle}>
-            <div className={styles.coordLabel} />
-            {columnLabels.map((col) => (
-              <div key={col} className={styles.coordLabel}>
-                {col}
-              </div>
-            ))}
-
-            {rowLabels.map((row, y) => (
-              <div key={`friend-row-${row}`} style={{ display: "contents" }}>
-                <div className={styles.coordLabel}>{row}</div>
-                {columnLabels.map((col, x) => {
-                  const cell = toCell(x, y, boardSize)
-                  const status = friendlyCellMap.get(cell) || "empty"
-
-                  let cellClass = `${styles.gridCell}`
-                  if (status === "ship")
-                    cellClass += ` ${styles.cellFriendlyShip}`
-                  if (status === "hit") cellClass += ` ${styles.cellHit}`
-                  if (status === "miss") cellClass += ` ${styles.cellMiss}`
-                  if (status === "sunk") cellClass += ` ${styles.cellSunk}`
-
-                  return (
-                    <div
-                      key={`friend-${x}-${y}`}
-                      className={cellClass}
-                      aria-label={`Ô phòng thủ ${col}${row}`}
-                    >
-                      {status === "hit" && (
-                        <FlameIcon className="size-4 text-red-300 animate-pulse" />
-                      )}
-                      {status === "sunk" && (
-                        <FlameIcon className="size-3.5 text-red-200" />
-                      )}
-                      {status === "miss" && <div className={styles.missPeg} />}
-                      {status === "ship" && (
-                        <div className="size-2 rounded bg-cyan-500/70" />
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
-
-          {!isSpectator && (
-            <div className="pt-1 text-xs text-muted-foreground">
-              Theo dõi các đợt oanh tạc của đối phương
+              <Button
+                disabled={!canFire || target === null}
+                className={styles.primaryButton}
+                onClick={() => void fire()}
+              >
+                <CrosshairIcon className="size-4" />
+                {busy
+                  ? "Đang gửi…"
+                  : `Khai hỏa${canFire && targetLabel ? ` ${targetLabel}` : ""}`}
+              </Button>
             </div>
           )}
+          <p className={styles.hint}>
+            {enemyShots.length} phát bắn ·{" "}
+            {enemyShots.filter((shot) => shot.hit).length} phát trúng ·{" "}
+            {enemyShots.filter((shot) => shot.sunk).length} tàu chìm
+          </p>
+        </div>
+        <div
+          className={`${styles.radarCard} ${mobileTab !== "friendly" ? styles.mobileHidden : ""}`}
+        >
+          <div className={styles.cardHeader}>
+            <div>
+              <h3>{isSpectator ? "Vùng biển hạm đội 1" : "Biển của bạn"}</h3>
+              <span>{friendlyPlayer?.name ?? "Bạn"}</span>
+            </div>
+            <ShieldIcon className="size-5" />
+          </div>
+          <BattleshipGrid
+            boardSize={boardSize}
+            label={`Vùng biển ${friendlyPlayer?.name ?? "của bạn"}`}
+            cells={friendlyMap}
+            isLoser={winnerSeat != null && winnerSeat !== friendlySeat}
+            explosions={explosions.filter((explosion) => explosion.seat === friendlySeat)}
+            onExplosionComplete={removeExplosion}
+            ships={getBoardShipSprites(
+              boards[friendlySeat].ships,
+              showFriendlyFleet,
+              boardSize
+            )}
+          />
+          <p className={styles.hint}>
+            {friendlyShots.filter((shot) => shot.sunk).length}/{shipCount} tàu
+            đã bị đánh chìm
+            {!isSpectator && " · Đối thủ không thấy vị trí tàu chưa lộ."}
+          </p>
         </div>
       </div>
-
-      {/* Real-time Combat Feed */}
-      <div className={styles.combatFeed}>
-        <div className="font-bold text-[11px] text-muted-foreground tracking-wider uppercase">
-          Nhật ký chiến trường
+      <div className={styles.legend}>
+        <span>
+          <i className={styles.legendShip} />
+          Tàu
+        </span>
+        <span>
+          <b>×</b> Bắn trúng
+        </span>
+        <span>
+          <b>•</b> Bắn trượt
+        </span>
+        <span>
+          <i className={styles.legendSunk} />
+          Đã chìm
+        </span>
+      </div>
+      <section className={styles.combatFeed} aria-label="Nhật ký phát bắn">
+        <div className={styles.cardHeader}>
+          <h3>Nhật ký phát bắn</h3>
+          <span>{shots.length} lượt bắn</span>
         </div>
         {shots.length === 0 ? (
-          <div className="text-muted-foreground italic text-xs">
-            Chưa có phát đạn nào được khai hỏa...
-          </div>
+          <p className={styles.hint}>
+            Chưa có phát bắn nào. Mỗi lượt, người chơi chọn một tọa độ.
+          </p>
         ) : (
-          shots
-            .slice(-6)
-            .reverse()
-            .map((shot, idx) => {
-              const shooter = members.find((m) => m.id === shot.by)?.name ?? "Thủy thủ"
-              const coords = toCoords(shot.cell, boardSize)
-              const coordStr = `${columnLabels[coords.x]}${rowLabels[coords.y]}`
-              return (
-                <div key={idx} className={styles.combatFeedItem}>
-                  <span>[{new Date(shot.at).toLocaleTimeString()}]</span>
-                  <span className="font-medium text-foreground">{shooter}</span>
-                  <span>bắn vào {coordStr}:</span>
-                  {shot.sunk ? (
-                    <span className={styles.combatFeedSunk}>
-                      🔥 BẮN TRÚNG & ĐÃ LÀM CHÌM TÀU!
+          <ol className={styles.shotList}>
+            {shots
+              .slice(-6)
+              .reverse()
+              .map((shot, index) => {
+                const coordinates = toCoords(shot.cell, boardSize)
+                return (
+                  <li key={`${shot.by}-${shot.cell}-${shot.at}`}>
+                    <span className={styles.shotNumber}>
+                      {shots.length - index}
                     </span>
-                  ) : shot.hit ? (
-                    <span className={styles.combatFeedHit}>
-                      💥 BẮN TRÚNG MỤC TIÊU!
+                    <span className={styles.shooter}>
+                      {members.find((member) => member.id === shot.by)?.name ??
+                        "Người chơi"}
+                      {shot.automatic && <small> (tự động)</small>}
                     </span>
-                  ) : (
-                    <span className="text-cyan-400">🌊 Bắn trượt xuống biển</span>
-                  )}
-                </div>
-              )
-            })
+                    <strong>
+                      {COLUMN_LABELS[coordinates.x]}
+                      {coordinates.y + 1}
+                    </strong>
+                    <span
+                      className={shot.hit ? styles.shotHit : styles.shotMiss}
+                    >
+                      {shot.sunk
+                        ? "Chìm tàu"
+                        : shot.hit
+                          ? "Bắn trúng"
+                          : "Bắn trượt"}
+                    </span>
+                  </li>
+                )
+              })}
+          </ol>
         )}
-      </div>
-    </div>
+      </section>
+    </section>
   )
 }

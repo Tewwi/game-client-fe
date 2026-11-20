@@ -8,6 +8,7 @@ interface BattleshipShipPieceProps {
   ship: ShipDefinition
   direction?: ShipDirection
   isSunk?: boolean
+  decorative?: boolean
   selected?: boolean
   onClick?: () => void
   className?: string
@@ -18,6 +19,7 @@ export function BattleshipShipPiece({
   ship,
   direction = "horizontal",
   isSunk = false,
+  decorative = false,
   selected = false,
   onClick,
   className = "",
@@ -36,29 +38,21 @@ export function BattleshipShipPiece({
           onClick()
         }
       }}
-      className={`
-        ${styles.shipPiece}
-        ${isVertical ? styles.vertical : styles.horizontal}
-        ${selected ? styles.selected : ""}
-        ${isSunk ? styles.sunk : ""}
-        ${onClick ? styles.clickable : ""}
-        ${className}
-      `}
+      className={` ${styles.shipPiece} ${isVertical ? styles.vertical : styles.horizontal} ${selected ? styles.selected : ""} ${isSunk ? styles.sunk : ""} ${onClick ? styles.clickable : ""} ${className} `}
       style={style}
       title={`${ship.name} (${ship.length} ô)`}
     >
       <div className={styles.shipInner}>
         <Image
           src={ship.asset}
-          alt={ship.name}
+          alt={decorative ? "" : ship.name}
           fill
-          sizes="(max-width: 768px) 150px, 250px"
+          unoptimized
           className={styles.shipImage}
-          priority
         />
-        {isSunk && (
+        {isSunk && !decorative && (
           <div className={styles.sunkOverlay}>
-            <span>CHÌM</span>
+            <span>Đã chìm</span>
           </div>
         )}
       </div>
